@@ -37,7 +37,7 @@ const seedData = async () => {
             phone: '5551234567',
             role: ROLES.ADMIN,
             department: 'Administración',
-            password: 'admin123',
+            password: process.env.ADMIN_PASSWORD || 'admin123',
             status: STATUS.COMPLETED,
             permissions: ['*']
         });
@@ -53,7 +53,7 @@ const seedData = async () => {
             phone: '5551234568',
             role: ROLES.SELLER,
             department: 'Ventas',
-            password: 'vendedor123',
+            password: process.env.SELLER_PASSWORD || 'vendedor123',
             status: STATUS.COMPLETED
         });
         await seller.save();
