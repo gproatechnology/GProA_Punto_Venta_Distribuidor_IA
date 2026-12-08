@@ -9,7 +9,7 @@ const Product = require('../models/Product');
 const InventoryMovement = require('../models/InventoryMovement');
 const Event = require('../models/Event');
 const logger = require('../utils/logger');
-const { NotFoundError, TransactionError, InsufficientStockError } = require('../utils/errors');
+const { NotFoundError, TransactionError, InsufficientStockError, ValidationError, ConflictError } = require('../utils/errors');
 const { STATUS } = require('../utils/validator');
 
 class SalesService {
@@ -44,8 +44,8 @@ class SalesService {
             return result;
             
         } catch (error) {
-            await session.abortTransaction();
-            logger.error('Transacción de venta fallida', { error: error.message });
+            if (session.inTransaction()) await session.abortTransaction();
+            if (error.isOperational) throw error;
             throw new TransactionError(error.message);
         } finally {
             session.endSession();
@@ -56,8 +56,15 @@ class SalesService {
     async _createSale(tenantId, data, userId, session) {
         const { items, customer, paymentMethod, paymentDetails, discount, discountType, discountValue, notes } = data;
 
-        if (!items || items.length === 0) {
-            throw new TransactionError('La venta debe tener al menos un producto');
+        if (!items || !Array.isArray(items) || items.length === 0) {
+            throw new ValidationError('La venta debe tener al menos un producto');
+        }
+
+        // Validar que cada quantity sea entero positivo
+        for (const item of items) {
+            if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+                throw new ValidationError('La cantidad de cada producto debe ser un entero mayor a 0');
+            }
         }
 
         // Validar stock y calcular totales
@@ -108,7 +115,7 @@ class SalesService {
         const total = subtotal - totalDiscount;
 
         // Generar ticket
-        const ticketNumber = await Sale.generateTicketNumber(tenantId);
+        const ticketNumber = await Sale.generateTicketNumber(tenantId, session);
 
         // Crear venta
         const sale = new Sale({
@@ -135,7 +142,7 @@ class SalesService {
 
         // Crear movimientos de inventario
         for (const item of saleItems) {
-            const reference = await InventoryMovement.generateReference('salida', tenantId);
+            const reference = await InventoryMovement.generateReference('salida', tenantId, session);
             
             const movement = new InventoryMovement({
                 tenantId,
@@ -169,7 +176,7 @@ class SalesService {
             user: userId,
             newState: sale.toObject(),
             description: `Venta ${ticketNumber} por ${total}`
-        });
+        }, { session });
 
         logger.info('Venta creada', { ticketNumber, total, items: saleItems.length });
 
@@ -190,7 +197,7 @@ class SalesService {
             }
 
             if (sale.status === STATUS.CANCELLED) {
-                throw new TransactionError('Venta ya cancelada');
+                throw new ConflictError('Venta ya cancelada');
             }
 
             // Revertir stock
@@ -220,13 +227,13 @@ class SalesService {
                 action: 'delete',
                 user: userId,
                 description: `Venta ${sale.ticketNumber} cancelada`
-            });
+            }, { session });
 
             await session.commitTransaction();
             return sale;
             
         } catch (error) {
-            await session.abortTransaction();
+            if (session.inTransaction()) await session.abortTransaction();
             throw error;
         } finally {
             session.endSession();

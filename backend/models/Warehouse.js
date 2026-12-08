@@ -31,7 +31,6 @@ const warehouseSchema = new Schema({
     name: {
         type: String,
         required: [true, 'Nombre es requerido'],
-        unique: true,
         uppercase: true,
         trim: true
     },
@@ -94,6 +93,10 @@ const warehouseSchema = new Schema({
 
 // Query builder para excluir eliminados
 warehouseSchema.pre('find', function() {
+    this.where({ isDeleted: false });
+});
+
+warehouseSchema.pre('findOne', function() {
     this.where({ isDeleted: false });
 });
 

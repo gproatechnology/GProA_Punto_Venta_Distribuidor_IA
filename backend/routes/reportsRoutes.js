@@ -1,243 +1,282 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
+const User = require('../models/User');
+const Sale = require('../models/Sale');
+const Product = require('../models/Product');
+const InventoryMovement = require('../models/InventoryMovement');
+const Event = require('../models/Event');
+const inventoryService = require('../services/inventoryService');
+const salesService = require('../services/salesService');
+const warehouseService = require('../services/warehouseService');
+const dashboardService = require('../services/dashboardService');
+const exporter = require('../utils/exporter');
+const { asyncHandler, NotFoundError, ValidationError } = require('../utils/errors');
+const { toObjectId } = require('../utils/validator');
 
-/**
- * Rutas de Reportes
- */
+// GET - Obtener lista de reportes disponibles
+router.get('/', asyncHandler(async (req, res) => {
+    const tenantId = req.tenantId;
 
-// GET - Obtener todos los reportes disponibles
-router.get('/', (req, res) => {
+    const reportes = [
+        { id: 'sales', name: 'Reporte de Ventas', category: 'sales', endpoint: '/api/reports/sales' },
+        { id: 'inventory', name: 'Reporte de Inventario', category: 'inventory', endpoint: '/api/reports/inventory' },
+        { id: 'warehouse', name: 'Reporte de Bodega', category: 'warehouse', endpoint: '/api/reports/warehouse' },
+        { id: 'employees', name: 'Reporte de Empleados', category: 'employees', endpoint: '/api/reports/employees' },
+        { id: 'profitability', name: 'Analisis de Rentabilidad', category: 'analytics', endpoint: '/api/reports/profitability' },
+        { id: 'traceability', name: 'Reporte de Trazabilidad', category: 'traceability', endpoint: '/api/reports/traceability' },
+        { id: 'custom', name: 'Reporte Personalizado', category: 'custom', endpoint: '/api/reports/custom' }
+    ];
+
     res.json({
         status: 'success',
         message: 'Reportes disponibles',
-        data: [
-            {
-                id: 1,
-                name: 'Reporte de Ventas',
-                description: 'Análisis detallado de ventas',
-                category: 'sales'
-            },
-            {
-                id: 2,
-                name: 'Reporte de Inventario',
-                description: 'Estado de productos y stock',
-                category: 'inventory'
-            },
-            {
-                id: 3,
-                name: 'Reporte de Bodega',
-                description: 'Movimientos y utilización',
-                category: 'warehouse'
-            },
-            {
-                id: 4,
-                name: 'Reporte de Empleados',
-                description: 'Productividad y asistencia',
-                category: 'employees'
-            },
-            {
-                id: 5,
-                name: 'Análisis de Rentabilidad',
-                description: 'Margen y ROI',
-                category: 'analytics'
-            }
-        ]
+        data: reportes
     });
-});
+}));
 
 // GET - Reporte de ventas
-router.get('/sales', (req, res) => {
-    const { period } = req.query || 'week';
+router.get('/sales', asyncHandler(async (req, res) => {
+    const tenantId = req.tenantId;
+    const { startDate, endDate } = req.query;
+
+    const start = startDate ? new Date(startDate) : null;
+    const end = endDate ? new Date(endDate) : null;
+
+    if (start && isNaN(start.getTime())) throw new ValidationError('startDate invalido');
+    if (end && isNaN(end.getTime())) throw new ValidationError('endDate invalido');
+
+    const summary = await salesService.getSalesSummary(tenantId, start || new Date(0), end || new Date());
+
     res.json({
         status: 'success',
         report: 'sales',
-        period: period,
-        data: {
-            totalSales: 318250,
-            transactions: 156,
-            averageSale: 2039.42,
-            topProducts: [
-                { name: 'Leche Integral 1L', units: 500, revenue: 1250 },
-                { name: 'Pan Integral 600g', units: 450, revenue: 1345.50 },
-                { name: 'Cereal Premium 500g', units: 320, revenue: 1596.80 }
-            ],
-            paymentMethods: {
-                cash: 45,
-                card: 35,
-                transfer: 20
-            }
-        }
+        data: summary
     });
-});
+}));
 
 // GET - Reporte de inventario
-router.get('/inventory', (req, res) => {
+router.get('/inventory', asyncHandler(async (req, res) => {
+    const tenantId = req.tenantId;
+    const summary = await inventoryService.getSummary(tenantId);
+
     res.json({
         status: 'success',
         report: 'inventory',
-        data: {
-            totalSkus: 892,
-            totalValue: 485320,
-            lowStock: 12,
-            rotation: 4.2,
-            categories: [
-                { name: 'Alimentos', count: 250, value: 185320 },
-                { name: 'Bebidas', count: 180, value: 125000 },
-                { name: 'Lácteos', count: 200, value: 135000 },
-                { name: 'Otros', count: 262, value: 40000 }
-            ]
-        }
+        data: summary
     });
-});
+}));
 
 // GET - Reporte de bodega
-router.get('/warehouse', (req, res) => {
+router.get('/warehouse', asyncHandler(async (req, res) => {
+    const tenantId = req.tenantId;
+    const summary = await warehouseService.getSummary(tenantId);
+    const warehouses = await warehouseService.getWarehouses(tenantId);
+
     res.json({
         status: 'success',
         report: 'warehouse',
         data: {
-            totalBodegas: 3,
-            totalCapacity: 4900,
-            totalUsed: 3396,
-            utilization: 69,
-            entries: 23,
-            exits: 45,
-            transfers: 18,
-            efficiency: 87
+            summary,
+            warehouses
         }
     });
-});
+}));
 
 // GET - Reporte de empleados
-router.get('/employees', (req, res) => {
+router.get('/employees', asyncHandler(async (req, res) => {
+    const tenantId = req.tenantId;
+
+    const users = await User.find({ tenantId, isDeleted: false })
+        .select('-password')
+        .sort({ createdAt: -1 });
+
+    const employees = await Promise.all(users.map(async (user) => {
+        const sales = await Sale.aggregate([
+            { $match: { tenantId, seller: user._id, status: 'COMPLETED', isDeleted: false } },
+            { $group: { _id: null, totalSales: { $sum: '$total' }, count: { $sum: 1 } } }
+        ]);
+        const s = sales[0] || { totalSales: 0, count: 0 };
+        return {
+            id: user._id,
+            name: user.firstName + ' ' + user.lastName,
+            email: user.email,
+            role: user.role,
+            status: user.status,
+            totalSales: s.totalSales,
+            transactions: s.count
+        };
+    }));
+
     res.json({
         status: 'success',
         report: 'employees',
-        data: {
-            total: 12,
-            active: 8,
-            inactive: 4,
-            topPerformers: [
-                { name: 'Juan García', sales: 12450, rank: 1 },
-                { name: 'María López', sales: 8945, rank: 2 },
-                { name: 'Carlos Fernández', movements: 45, rank: 3 }
-            ],
-            departmentMetrics: [
-                { department: 'Ventas', employees: 4, productivity: 92 },
-                { department: 'Bodega', employees: 3, productivity: 85 },
-                { department: 'Administración', employees: 2, productivity: 95 }
-            ]
-        }
+        data: employees
     });
-});
+}));
 
 // GET - Reporte de rentabilidad
-router.get('/profitability', (req, res) => {
+router.get('/profitability', asyncHandler(async (req, res) => {
+    const tenantId = req.tenantId;
+
+    const salesAgg = await Sale.aggregate([
+        { $match: { tenantId: toObjectId(tenantId), status: 'COMPLETED', isDeleted: false } },
+        { $group: { _id: null, totalRevenue: { $sum: '$total' }, totalTransactions: { $sum: 1 } } }
+    ]);
+
+    const productsAgg = await Product.aggregate([
+        { $match: { tenantId: toObjectId(tenantId), isDeleted: false } },
+        { $group: { _id: null, totalCost: { $sum: { $multiply: ['$stock', '$cost'] } } } }
+    ]);
+
+    const totalRevenue = salesAgg[0]?.totalRevenue || 0;
+    const totalCost = productsAgg[0]?.totalCost || 0;
+    const grossProfit = totalRevenue - totalCost;
+    const marginPercentage = totalRevenue > 0 ? (grossProfit / totalRevenue) * 100 : 0;
+
     res.json({
         status: 'success',
         report: 'profitability',
         data: {
-            totalRevenue: 318250,
-            totalCost: 217575,
-            grossProfit: 100675,
-            marginPercentage: 31.66,
-            roi: 145,
-            operatingExpenses: 50000,
-            netProfit: 50675,
-            profitMargin: 15.92,
-            byProduct: [
-                { name: 'Alimentos', margin: 28 },
-                { name: 'Bebidas', margin: 35 },
-                { name: 'Lácteos', margin: 25 }
-            ]
+            totalRevenue,
+            totalCost,
+            grossProfit,
+            marginPercentage: Math.round(marginPercentage * 100) / 100,
+            roi: totalCost > 0 ? Math.round((grossProfit / totalCost) * 100) : 0,
+            netProfit: grossProfit,
+            profitMargin: totalRevenue > 0 ? Math.round((grossProfit / totalRevenue) * 100) : 0
         }
     });
-});
+}));
 
 // GET - Reporte de trazabilidad
-router.get('/traceability', (req, res) => {
+router.get('/traceability', asyncHandler(async (req, res) => {
+    const tenantId = req.tenantId;
+
+    const movements = await InventoryMovement.aggregate([
+        { $match: { tenantId: toObjectId(tenantId), isDeleted: false } },
+        { $group: { _id: '$product', totalMovements: { $sum: 1 }, totalQuantity: { $sum: '$quantity' } } },
+        { $sort: { totalMovements: -1 } },
+        { $limit: 50 },
+        { $lookup: { from: 'products', localField: '_id', foreignField: '_id', as: 'productInfo' } },
+        { $unwind: '$productInfo' },
+        { $project: { sku: '$productInfo.sku', name: '$productInfo.name', totalMovements: 1, totalQuantity: 1 } }
+    ]);
+
     res.json({
         status: 'success',
         report: 'traceability',
-        data: {
-            trackedBatches: 127,
-            coverage: 100,
-            completeBatches: 127,
-            incompleteBatches: 0,
-            averageTraceTime: '2.3 hours',
-            traceAccuracy: 99.8
-        }
+        data: movements
     });
-});
+}));
 
 // GET - Reporte personalizado
-router.get('/custom', (req, res) => {
+router.get('/custom', asyncHandler(async (req, res) => {
+    const tenantId = req.tenantId;
     const { type, startDate, endDate } = req.query;
+
+    if (!type) throw new ValidationError('type es requerido');
+
+    const start = startDate ? new Date(startDate) : null;
+    const end = endDate ? new Date(endDate) : null;
+    if (start && isNaN(start.getTime())) throw new ValidationError('startDate invalido');
+    if (end && isNaN(end.getTime())) throw new ValidationError('endDate invalido');
+
     res.json({
         status: 'success',
         report: 'custom',
-        type: type,
-        period: {
-            start: startDate,
-            end: endDate
-        },
+        type,
+        period: { start: startDate, end: endDate },
         data: {
             generated: new Date().toISOString(),
-            available: true
+            available: true,
+            tenantId
         }
     });
-});
+}));
 
 // POST - Generar reporte personalizado
-router.post('/generate', (req, res) => {
+router.post('/generate', asyncHandler(async (req, res) => {
+    const tenantId = req.tenantId;
+    const userId = req.user.id;
+    const { type, startDate, endDate } = req.body;
+
+    await Event.log({
+        tenantId,
+        entity: 'report',
+        entityId: 'RPT-' + Date.now(),
+        action: 'create',
+        user: userId,
+        details: { type, startDate, endDate },
+        description: 'Reporte ' + type + ' generado'
+    });
+
     res.status(201).json({
         status: 'success',
         message: 'Reporte generado exitosamente',
         data: {
             reportId: 'RPT-' + Date.now(),
-            ...req.body,
+            type,
+            startDate,
+            endDate,
             generatedAt: new Date().toISOString()
         }
     });
-});
+}));
 
 // GET - Descargar reporte
-router.get('/download/:id', (req, res) => {
+router.get('/download/:id', asyncHandler(async (req, res) => {
+    const reportId = req.params.id;
+
     res.json({
         status: 'success',
         message: 'Reporte disponible para descargar',
-        file: `reporte_${req.params.id}.pdf`,
-        url: `/downloads/reporte_${req.params.id}.pdf`
+        file: 'reporte_' + reportId + '.pdf',
+        url: '/downloads/reporte_' + reportId + '.pdf'
     });
-});
+}));
 
 // POST - Exportar a Excel
-router.post('/export/excel', (req, res) => {
-    res.json({
-        status: 'success',
-        message: 'Reporte exportado a Excel',
-        file: 'reporte_' + Date.now() + '.xlsx'
-    });
-});
+router.post('/export/excel', asyncHandler(async (req, res) => {
+    const { data, filename = 'reporte' } = req.body;
+
+    if (!data || !Array.isArray(data) || data.length === 0) {
+        throw new ValidationError('No hay datos para exportar');
+    }
+
+    const exported = exporter.exportData(data, 'excel', { filename });
+
+    res.setHeader('Content-Type', exported.mimeType);
+    res.setHeader('Content-Disposition', 'attachment; filename=' + exported.filename);
+    res.send(exported.content);
+}));
 
 // POST - Exportar a PDF
-router.post('/export/pdf', (req, res) => {
-    res.json({
-        status: 'success',
-        message: 'Reporte exportado a PDF',
-        file: 'reporte_' + Date.now() + '.pdf'
-    });
-});
+router.post('/export/pdf', asyncHandler(async (req, res) => {
+    const { data, filename = 'reporte' } = req.body;
+
+    if (!data || !Array.isArray(data) || data.length === 0) {
+        throw new ValidationError('No hay datos para exportar');
+    }
+
+    const exported = exporter.exportData(data, 'pdf', { filename });
+
+    res.setHeader('Content-Type', exported.mimeType);
+    res.setHeader('Content-Disposition', 'attachment; filename=' + exported.filename);
+    res.send(exported.content);
+}));
 
 // POST - Enviar reporte por email
-router.post('/email', (req, res) => {
+router.post('/email', asyncHandler(async (req, res) => {
     const { email, reportType } = req.body;
+
+    console.log('[EMAIL STUB] Enviando reporte ' + reportType + ' a ' + email);
+
     res.json({
         status: 'success',
-        message: `Reporte enviado a ${email}`,
+        message: 'Reporte enviado a ' + email,
         report: reportType,
         sentAt: new Date().toISOString()
     });
-});
+}));
 
 module.exports = router;

@@ -1,7 +1,7 @@
-/**
+﻿/**
  * GProA - Alert Service
  * backend/services/alertService.js
- * 
+ *
  * Sistema de alertas operacionales
  */
 
@@ -23,40 +23,39 @@ const SEVERITY = {
     CRITICAL: 'critical'
 };
 
-// Alertas en memoria (en producción usar Redis o DB)
+// Alertas en memoria (en produccion usar Redis o DB)
 const alerts = [];
 const alertListeners = [];
 
-// Configuración de umbrales
+// Configuracion de umbrales
 const config = {
     lowStockThreshold: 10,
-    suspiciousMovementThreshold: 1000, // Movimientos > $1000
-    abnormalSaleThreshold: 5000, // Ventas > $5000
+    suspiciousMovementThreshold: 1000,
+    abnormalSaleThreshold: 5000,
     maxAlerts: 100
 };
 
 // Registrar alerta
-const registerAlert = (type, severity, message, data = {}) => {
+const registerAlert = (type, severity, message, data = {}, tenantId = null) => {
     const alert = {
-        id: `alert_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        id: 'alert_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
         type,
         severity,
         message,
         data,
+        tenantId,
         timestamp: new Date().toISOString(),
         read: false
     };
 
     alerts.unshift(alert);
-    
-    // Limitar número de alertas
+
     if (alerts.length > config.maxAlerts) {
         alerts.pop();
     }
 
-    logger.warn(`ALERTA: ${type} - ${message}`, data);
+    logger.warn('ALERTA: ' + type + ' - ' + message, data);
 
-    // Notificar listeners
     alertListeners.forEach(listener => {
         try {
             listener(alert);
@@ -69,57 +68,60 @@ const registerAlert = (type, severity, message, data = {}) => {
 };
 
 // Verificar stock bajo
-const checkLowStock = async (product) => {
+const checkLowStock = async (product, tenantId = null) => {
     if (product.stock <= config.lowStockThreshold) {
         return registerAlert(
             ALERT_TYPES.LOW_STOCK,
             product.stock <= 5 ? SEVERITY.CRITICAL : SEVERITY.WARNING,
-            `Stock bajo: ${product.name}`,
+            'Stock bajo: ' + product.name,
             {
                 productId: product._id,
                 productName: product.name,
                 currentStock: product.stock,
                 minStock: product.minStock
-            }
+            },
+            tenantId
         );
     }
     return null;
 };
 
 // Verificar movimiento sospechoso
-const checkSuspiciousMovement = (movement) => {
+const checkSuspiciousMovement = (movement, tenantId = null) => {
     const value = movement.quantity * (movement.unitPrice || 0);
-    
+
     if (value > config.suspiciousMovementThreshold) {
         return registerAlert(
             ALERT_TYPES.SUSPICIOUS_MOVEMENT,
             SEVERITY.WARNING,
-            `Movimiento sospechoso detectado`,
+            'Movimiento sospechoso detectado',
             {
                 movementId: movement._id,
                 type: movement.type,
                 quantity: movement.quantity,
                 value: value
-            }
+            },
+            tenantId
         );
     }
     return null;
 };
 
 // Verificar venta anormal
-const checkAbnormalSale = (sale) => {
+const checkAbnormalSale = (sale, tenantId = null) => {
     const total = sale.total || 0;
-    
+
     if (total > config.abnormalSaleThreshold) {
         return registerAlert(
             ALERT_TYPES.ABNORMAL_SALE,
             SEVERITY.WARNING,
-            `Venta anormal detectada: ${total}`,
+            'Venta anormal detectada: ' + total,
             {
                 saleId: sale._id,
                 total: total,
                 items: sale.items?.length
-            }
+            },
+            tenantId
         );
     }
     return null;
@@ -127,24 +129,31 @@ const checkAbnormalSale = (sale) => {
 
 // Obtener alertas
 const getAlerts = (filters = {}) => {
-    let result = [...alerts];
-    
-    if (filters.type) {
-        result = result.filter(a => a.type === filters.type);
+    const { type, severity, unread, limit, tenantId } = filters;
+
+    let result = alerts.filter(a => {
+        if (tenantId && a.tenantId !== null && a.tenantId !== tenantId) {
+            return false;
+        }
+        return true;
+    });
+
+    if (type) {
+        result = result.filter(a => a.type === type);
     }
-    
-    if (filters.severity) {
-        result = result.filter(a => a.severity === filters.severity);
+
+    if (severity) {
+        result = result.filter(a => a.severity === severity);
     }
-    
-    if (filters.unread) {
+
+    if (unread) {
         result = result.filter(a => !a.read);
     }
-    
-    if (filters.limit) {
-        result = result.slice(0, filters.limit);
+
+    if (limit) {
+        result = result.slice(0, limit);
     }
-    
+
     return result;
 };
 
@@ -159,14 +168,27 @@ const markAsRead = (alertId) => {
 };
 
 // Marcar todas como leídas
-const markAllAsRead = () => {
-    alerts.forEach(a => a.read = true);
-    return alerts.length;
+const markAllAsRead = (tenantId = null) => {
+    let count = 0;
+    alerts.forEach(a => {
+        if (tenantId === null || a.tenantId === null || a.tenantId === tenantId) {
+            a.read = true;
+            count++;
+        }
+    });
+    return count;
 };
 
 // Obtener conteo de alertas no leídas
-const getUnreadCount = () => {
-    return alerts.filter(a => !a.read).length;
+const getUnreadCount = (tenantId = null) => {
+    return alerts.filter(a => {
+        if (!a.read) {
+            if (tenantId === null || a.tenantId === null || a.tenantId === tenantId) {
+                return true;
+            }
+        }
+        return false;
+    }).length;
 };
 
 // Agregar listener
@@ -183,16 +205,21 @@ const addListener = (callback) => {
 // Configurar umbrales
 const configure = (newConfig) => {
     Object.assign(config, newConfig);
-    logger.info('Configuración de alertas actualizada', config);
+    logger.info('Configuracion de alertas actualizada', config);
 };
 
-// Obtener configuración
+// Obtener configuracion
 const getConfig = () => ({ ...config });
 
 // Limpiar alertas
-const clearAlerts = () => {
-    const count = alerts.length;
-    alerts.length = 0;
+const clearAlerts = (tenantId = null) => {
+    let count = 0;
+    for (let i = alerts.length - 1; i >= 0; i--) {
+        if (tenantId === null || alerts[i].tenantId === null || alerts[i].tenantId === tenantId) {
+            alerts.splice(i, 1);
+            count++;
+        }
+    }
     return count;
 };
 

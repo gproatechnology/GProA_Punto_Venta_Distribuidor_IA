@@ -5,7 +5,8 @@
 
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
-const { STATUS } = require('../utils/validator');
+const { STATUS, toObjectId } = require('../utils/validator');
+const Counter = require('./Counter');
 
 // Schema del item de venta
 const saleItemSchema = new Schema({
@@ -58,7 +59,6 @@ const saleSchema = new Schema({
     ticketNumber: {
         type: String,
         required: [true, 'Número de ticket es requerido'],
-        unique: true,
         uppercase: true
     },
     date: {
@@ -196,21 +196,17 @@ saleSchema.virtual('itemCount').get(function() {
 });
 
 // Generar número de ticket automático
-saleSchema.statics.generateTicketNumber = async function(tenantId) {
+saleSchema.statics.generateTicketNumber = async function(tenantId, session = null) {
     const date = new Date();
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     
-    const startOfDay = new Date(year, month - 1, day);
-    const endOfDay = new Date(year, month - 1, day, 23, 59, 59);
+
     
-    const count = await this.countDocuments({
-        tenantId,
-        date: { $gte: startOfDay, $lte: endOfDay }
-    });
+    const key = `${tenantId}:sale:${year}${month}${day}`;
     
-    const sequence = String(count + 1).padStart(5, '0');
+    const sequence = String(await Counter.getNextSequence(key, session)).padStart(5, '0');
     
     return `TKT-${year}${month}${day}-${sequence}`;
 };
@@ -231,8 +227,9 @@ saleSchema.statics.findToday = function(tenantId) {
 
 // Static para resumen de ventas
 saleSchema.statics.getSalesSummary = async function(tenantId, startDate, endDate) {
+    const tenantOid = toObjectId(tenantId, 'tenantId');
     const match = {
-        tenantId,
+        tenantId: tenantOid,
         status: STATUS.COMPLETED,
         date: { $gte: startDate, $lte: endDate }
     };
@@ -266,7 +263,10 @@ saleSchema.methods.cancel = async function(userId) {
 saleSchema.index({ tenantId: 1, date: -1 });
 saleSchema.index({ tenantId: 1, seller: 1, date: -1 });
 saleSchema.index({ tenantId: 1, status: 1, date: -1 });
+saleSchema.index({ tenantId: 1, ticketNumber: 1 }, { unique: true });
 
 const Sale = mongoose.model('Sale', saleSchema);
 
 module.exports = Sale;
+
+

@@ -15,7 +15,15 @@ const Warehouse = require('./models/Warehouse');
 const { PRODUCT_STATUS, ROLES, STATUS } = require('./utils/validator');
 
 // ID de tenant por defecto
-const DEFAULT_TENANT_ID = new mongoose.Types.ObjectId();
+const DEFAULT_TENANT_ID = (() => {
+    const envId = process.env.DEFAULT_TENANT_ID;
+    if (envId && mongoose.Types.ObjectId.isValid(envId) && /^[0-9a-fA-F]{24}$/.test(envId)) {
+        return new mongoose.Types.ObjectId(envId);
+    }
+    const fallback = '000000000000000000000001';
+    console.log(`⚠ Usando DEFAULT_TENANT_ID por defecto: ${fallback}`);
+    return new mongoose.Types.ObjectId(fallback);
+})();
 
 const seedData = async () => {
     try {

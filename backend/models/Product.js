@@ -21,7 +21,6 @@ const productSchema = new Schema({
     sku: {
         type: String,
         required: [true, 'SKU es requerido'],
-        unique: true,
         uppercase: true,
         trim: true,
         index: true
@@ -78,8 +77,6 @@ const productSchema = new Schema({
     },
     barcode: {
         type: String,
-        unique: true,
-        sparse: true,
         default: null
     },
     
@@ -158,6 +155,12 @@ productSchema.index({ name: 'text', sku: 'text', category: 'text' });
 // Índice compuesto tenant + sku único
 productSchema.index({ tenantId: 1, sku: 1 }, { unique: true });
 
+// Índice compuesto tenant + barcode único (partial filter)
+productSchema.index(
+    { tenantId: 1, barcode: 1 },
+    { unique: true, partialFilterExpression: { barcode: { $type: 'string' } } }
+);
+
 // Método para soft delete
 productSchema.methods.softDelete = async function(userId) {
     this.isDeleted = true;
@@ -189,3 +192,4 @@ productSchema.statics.findLowStock = function(tenantId) {
 const Product = mongoose.model('Product', productSchema);
 
 module.exports = Product;
+

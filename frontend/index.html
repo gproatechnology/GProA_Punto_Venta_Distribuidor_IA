@@ -50,7 +50,7 @@
             </div>
 
             <div class="nav-section">
-                <p class="section-title">ADMINISTRACIÓN</p>
+                <p class="section-title">ADMINISTRACIÃƒÆ’Ã†â€™âââ€š¬Ã…â€œN</p>
                 <button class="nav-item" data-section="employees">
                     <i class="fas fa-users"></i>
                     <span>Trabajadores</span>
@@ -76,13 +76,13 @@
         </nav>
 
         <div class="sidebar-footer">
-            <div class="user-info">
+            <div class="user-info" id="userInfo" style="display:none;">
                 <div class="user-avatar">
                     <i class="fas fa-user-circle"></i>
                 </div>
                 <div class="user-details">
-                    <p class="user-name">Admin</p>
-                    <p class="user-role">Administrador</p>
+                    <p class="user-name" id="userName">Usuario</p>
+                    <p class="user-role" id="userRole">Rol</p>
                 </div>
             </div>
         </div>
@@ -108,6 +108,9 @@
                 <button class="settings-btn">
                     <i class="fas fa-cog"></i>
                 </button>
+                <button class="logout-btn" id="logoutBtn" style="display:none;">
+                    <i class="fas fa-sign-out-alt"></i> Cerrar SesiÃƒÆ’³n
+                </button>
             </div>
         </header>
 
@@ -120,7 +123,7 @@
                     <div class="kpi-grid">
                         <div class="kpi-card sales">
                             <div class="kpi-header">
-                                <h3>Ventas del Día</h3>
+                                <h3>Ventas del DÃƒÆ’Ã†â€™Ãƒâ€š­a</h3>
                                 <i class="fas fa-arrow-up"></i>
                             </div>
                             <p class="kpi-value">$45,230.50</p>
@@ -179,7 +182,7 @@
                     <div class="charts-row">
                         <div class="chart-card">
                             <div class="chart-header">
-                                <h3>Ventas por Categoría</h3>
+                                <h3>Ventas por CategorÃƒÆ’Ã†â€™Ãƒâ€š­a</h3>
                                 <div class="chart-actions">
                                     <button>Hoy</button>
                                     <button>Mes</button>
@@ -197,7 +200,7 @@
                                     </div>
                                     <div class="bar-item">
                                         <div class="bar-value" style="height: 78%;"></div>
-                                        <span>Lácteos</span>
+                                        <span>LÃƒÆ’Ã†â€™Ãƒâ€š¡cteos</span>
                                     </div>
                                     <div class="bar-item">
                                         <div class="bar-value" style="height: 55%;"></div>
@@ -209,7 +212,7 @@
 
                         <div class="chart-card">
                             <div class="chart-header">
-                                <h3>Métodos de Pago</h3>
+                                <h3>MÃƒÆ’Ã†â€™Ãƒâ€š©todos de Pago</h3>
                             </div>
                             <div class="pie-chart">
                                 <div class="pie">
@@ -238,7 +241,7 @@
                     <!-- Recent Activity -->
                     <div class="activity-card">
                         <div class="activity-header">
-                            <h3>Últimos Movimientos</h3>
+                            <h3>ÃƒÆ’Ã†â€™Ãƒâ€¦¡ltimos Movimientos</h3>
                             <a href="#" class="view-all">Ver todos</a>
                         </div>
                         <div class="activity-list">
@@ -270,7 +273,7 @@
                                 </div>
                                 <div class="activity-content">
                                     <p class="activity-title">Nuevo usuario agregado</p>
-                                    <p class="activity-desc">Carlos Menéndez - Rol: Vendedor</p>
+                                    <p class="activity-desc">Carlos MenÃƒÆ’Ã†â€™Ãƒâ€š©ndez - Rol: Vendedor</p>
                                 </div>
                                 <p class="activity-time">Hace 1 hora</p>
                             </div>
@@ -281,7 +284,7 @@
                                 </div>
                                 <div class="activity-content">
                                     <p class="activity-title">Transferencia de bodega</p>
-                                    <p class="activity-desc">Centro → Sucursal Norte</p>
+                                    <p class="activity-desc">Centro ÃƒÆ’¢âââ€š¬ âââ€š¬ââ€ž¢ Sucursal Norte</p>
                                 </div>
                                 <p class="activity-time">Hace 2 horas</p>
                             </div>
@@ -299,9 +302,9 @@
                         </button>
                         <div class="filter-group">
                             <select class="filter-select">
-                                <option>Último día</option>
-                                <option>Última semana</option>
-                                <option>Último mes</option>
+                                <option>ÃƒÆ’Ã†â€™Ãƒâ€¦¡ltimo dÃƒÆ’Ã†â€™Ãƒâ€š­a</option>
+                                <option>ÃƒÆ’Ã†â€™Ãƒâ€¦¡ltima semana</option>
+                                <option>ÃƒÆ’Ã†â€™Ãƒâ€¦¡ltimo mes</option>
                             </select>
                         </div>
                     </div>
@@ -321,7 +324,7 @@
                         <h3>$1,616.09</h3>
                     </div>
                     <div class="stat-box">
-                        <p>Métodos de Pago</p>
+                        <p>MÃƒÆ’Ã†â€™Ãƒâ€š©todos de Pago</p>
                         <h3>3</h3>
                     </div>
                 </div>
@@ -334,7 +337,7 @@
                                 <th>Cliente</th>
                                 <th>Productos</th>
                                 <th>Monto</th>
-                                <th>Método</th>
+                                <th>MÃƒÆ’Ã†â€™Ãƒâ€š©todo</th>
                                 <th>Hora</th>
                                 <th>Estado</th>
                                 <th>Acciones</th>
@@ -343,7 +346,7 @@
                         <tbody>
                             <tr>
                                 <td>#2847</td>
-                                <td>Juan García</td>
+                                <td>Juan GarcÃƒÆ’Ã†â€™Ãƒâ€š­a</td>
                                 <td>12</td>
                                 <td>$2,450.00</td>
                                 <td><span class="badge-payment efectivo">Efectivo</span></td>
@@ -360,7 +363,7 @@
                             </tr>
                             <tr>
                                 <td>#2846</td>
-                                <td>María López</td>
+                                <td>MarÃƒÆ’Ã†â€™Ãƒâ€š­a LÃƒÆ’Ã†â€™Ãƒâ€š³pez</td>
                                 <td>8</td>
                                 <td>$1,880.50</td>
                                 <td><span class="badge-payment tarjeta">Tarjeta</span></td>
@@ -377,7 +380,7 @@
                             </tr>
                             <tr>
                                 <td>#2845</td>
-                                <td>Carlos Fernández</td>
+                                <td>Carlos FernÃƒÆ’Ã†â€™Ãƒâ€š¡ndez</td>
                                 <td>15</td>
                                 <td>$3,220.00</td>
                                 <td><span class="badge-payment efectivo">Efectivo</span></td>
@@ -394,7 +397,7 @@
                             </tr>
                             <tr>
                                 <td>#2844</td>
-                                <td>Ana Rodríguez</td>
+                                <td>Ana RodrÃƒÆ’Ã†â€™Ãƒâ€š­guez</td>
                                 <td>6</td>
                                 <td>$980.75</td>
                                 <td><span class="badge-payment transferencia">Transferencia</span></td>
@@ -411,7 +414,7 @@
                             </tr>
                             <tr>
                                 <td>#2843</td>
-                                <td>Roberto Martínez</td>
+                                <td>Roberto MartÃƒÆ’Ã†â€™Ãƒâ€š­nez</td>
                                 <td>20</td>
                                 <td>$4,145.25</td>
                                 <td><span class="badge-payment tarjeta">Tarjeta</span></td>
@@ -448,10 +451,10 @@
                         </button>
                         <input type="text" class="search-input" placeholder="Buscar producto...">
                         <select class="filter-select">
-                            <option>Todas las categorías</option>
+                            <option>Todas las categorÃƒÆ’Ã†â€™Ãƒâ€š­as</option>
                             <option>Alimentos</option>
                             <option>Bebidas</option>
-                            <option>Lácteos</option>
+                            <option>LÃƒÆ’Ã†â€™Ãƒâ€š¡cteos</option>
                             <option>Otros</option>
                         </select>
                     </div>
@@ -471,7 +474,7 @@
                         <p>12</p>
                     </div>
                     <div class="summary-card">
-                        <h4>Rotación</h4>
+                        <h4>RotaciÃƒÆ’Ã†â€™Ãƒâ€š³n</h4>
                         <p>4.2x/mes</p>
                     </div>
                 </div>
@@ -482,9 +485,9 @@
                             <tr>
                                 <th>SKU</th>
                                 <th>Producto</th>
-                                <th>Categoría</th>
+                                <th>CategorÃƒÆ’Ã†â€™Ãƒâ€š­a</th>
                                 <th>Stock</th>
-                                <th>Mínimo</th>
+                                <th>MÃƒÆ’Ã†â€™Ãƒâ€š­nimo</th>
                                 <th>Precio</th>
                                 <th>Estado</th>
                                 <th>Acciones</th>
@@ -494,7 +497,7 @@
                             <tr>
                                 <td>SKU-001</td>
                                 <td>Leche Integral 1L</td>
-                                <td>Lácteos</td>
+                                <td>LÃƒÆ’Ã†â€™Ãƒâ€š¡cteos</td>
                                 <td>145</td>
                                 <td>50</td>
                                 <td>$2.50</td>
@@ -512,7 +515,7 @@
                                 <td>5</td>
                                 <td>30</td>
                                 <td>$4.99</td>
-                                <td><span class="status-badge danger">Crítico</span></td>
+                                <td><span class="status-badge danger">CrÃƒÆ’Ã†â€™Ãƒâ€š­tico</span></td>
                                 <td>
                                     <button class="action-btn">
                                         <i class="fas fa-edit"></i>
@@ -550,7 +553,7 @@
                             <tr>
                                 <td>SKU-005</td>
                                 <td>Queso Fresco 200g</td>
-                                <td>Lácteos</td>
+                                <td>LÃƒÆ’Ã†â€™Ãƒâ€š¡cteos</td>
                                 <td>67</td>
                                 <td>25</td>
                                 <td>$5.99</td>
@@ -585,27 +588,27 @@
                 <div class="warehouse-overview">
                     <div class="warehouse-card">
                         <h3>Bodega Central</h3>
-                        <p class="capacity">Capacidad: 2,500m³</p>
+                        <p class="capacity">Capacidad: 2,500mÃƒÆ’ââ‚¬Å¡Ãƒâ€š³</p>
                         <div class="capacity-bar">
                             <div class="capacity-fill" style="width: 72%;"></div>
                         </div>
-                        <p class="capacity-text">1,800m³ utilizados</p>
+                        <p class="capacity-text">1,800mÃƒÆ’ââ‚¬Å¡Ãƒâ€š³ utilizados</p>
                     </div>
                     <div class="warehouse-card">
                         <h3>Bodega Sucursal Norte</h3>
-                        <p class="capacity">Capacidad: 1,200m³</p>
+                        <p class="capacity">Capacidad: 1,200mÃƒÆ’ââ‚¬Å¡Ãƒâ€š³</p>
                         <div class="capacity-bar">
                             <div class="capacity-fill" style="width: 45%;"></div>
                         </div>
-                        <p class="capacity-text">540m³ utilizados</p>
+                        <p class="capacity-text">540mÃƒÆ’ââ‚¬Å¡Ãƒâ€š³ utilizados</p>
                     </div>
                     <div class="warehouse-card">
                         <h3>Bodega Sucursal Sur</h3>
-                        <p class="capacity">Capacidad: 1,200m³</p>
+                        <p class="capacity">Capacidad: 1,200mÃƒÆ’ââ‚¬Å¡Ãƒâ€š³</p>
                         <div class="capacity-bar">
                             <div class="capacity-fill" style="width: 88%;"></div>
                         </div>
-                        <p class="capacity-text">1,056m³ utilizados</p>
+                        <p class="capacity-text">1,056mÃƒÆ’ââ‚¬Å¡Ãƒâ€š³ utilizados</p>
                     </div>
                 </div>
 
@@ -681,7 +684,7 @@
                         <input type="text" class="search-input" placeholder="Rastrear por SKU, lote o serial...">
                         <select class="filter-select">
                             <option>Todos los estados</option>
-                            <option>En tránsito</option>
+                            <option>En trÃƒÆ’Ã†â€™Ãƒâ€š¡nsito</option>
                             <option>Entregado</option>
                             <option>Pendiente</option>
                         </select>
@@ -697,8 +700,8 @@
                                 <i class="fas fa-check"></i>
                             </div>
                             <div class="timeline-content">
-                                <h4>Recepción de Materia Prima</h4>
-                                <p>Distribuidor X → Bodega Central</p>
+                                <h4>RecepciÃƒÆ’Ã†â€™Ãƒâ€š³n de Materia Prima</h4>
+                                <p>Distribuidor X ÃƒÆ’¢âââ€š¬ âââ€š¬ââ€ž¢ Bodega Central</p>
                                 <p class="timeline-date">14/05/2024 08:30 AM</p>
                                 <p class="timeline-info">500 unidades verificadas</p>
                             </div>
@@ -710,7 +713,7 @@
                             </div>
                             <div class="timeline-content">
                                 <h4>Control de Calidad</h4>
-                                <p>Inspección realizada</p>
+                                <p>InspecciÃƒÆ’Ã†â€™Ãƒâ€š³n realizada</p>
                                 <p class="timeline-date">14/05/2024 09:15 AM</p>
                                 <p class="timeline-info">100% aprobado</p>
                             </div>
@@ -722,9 +725,9 @@
                             </div>
                             <div class="timeline-content">
                                 <h4>Almacenamiento</h4>
-                                <p>Ubicación: Pasillo A, Estante 5</p>
+                                <p>UbicaciÃƒÆ’Ã†â€™Ãƒâ€š³n: Pasillo A, Estante 5</p>
                                 <p class="timeline-date">14/05/2024 10:00 AM</p>
-                                <p class="timeline-info">Condiciones: 4°C</p>
+                                <p class="timeline-info">Condiciones: 4ÃƒÆ’ââ‚¬Å¡Ãƒâ€š°C</p>
                             </div>
                         </div>
 
@@ -733,7 +736,7 @@
                                 <i class="fas fa-check"></i>
                             </div>
                             <div class="timeline-content">
-                                <h4>Distribución a Puntos de Venta</h4>
+                                <h4>DistribuciÃƒÆ’Ã†â€™Ãƒâ€š³n a Puntos de Venta</h4>
                                 <p>150 unidades a Sucursal Norte</p>
                                 <p class="timeline-date">14/05/2024 14:30 PM</p>
                                 <p class="timeline-info">Entregado</p>
@@ -746,7 +749,7 @@
                             </div>
                             <div class="timeline-content">
                                 <h4>Venta en Punto de Venta</h4>
-                                <p>345 unidades en circulación</p>
+                                <p>345 unidades en circulaciÃƒÆ’Ã†â€™Ãƒâ€š³n</p>
                                 <p class="timeline-date">Actualmente en proceso</p>
                                 <p class="timeline-info">Ventas acumuladas: 95 unidades</p>
                             </div>
@@ -780,7 +783,7 @@
                         <div class="document-item">
                             <i class="fas fa-file-pdf"></i>
                             <div class="document-info">
-                                <p class="document-name">Guía de transporte</p>
+                                <p class="document-name">GuÃƒÆ’Ã†â€™Ãƒâ€š­a de transporte</p>
                                 <p class="document-date">2024-05-14</p>
                             </div>
                             <button class="btn-download">
@@ -808,7 +811,7 @@
                             <div class="employee-avatar admin">JD</div>
                             <div class="employee-status online"></div>
                         </div>
-                        <h4>Juan García</h4>
+                        <h4>Juan GarcÃƒÆ’Ã†â€™Ãƒâ€š­a</h4>
                         <p class="role-badge admin">Administrador</p>
                         <p class="contact">juan@gproa.com</p>
                         <div class="stats">
@@ -825,7 +828,7 @@
                             <div class="employee-avatar vendedor">ML</div>
                             <div class="employee-status online"></div>
                         </div>
-                        <h4>María López</h4>
+                        <h4>MarÃƒÆ’Ã†â€™Ãƒâ€š­a LÃƒÆ’Ã†â€™Ãƒâ€š³pez</h4>
                         <p class="role-badge vendedor">Vendedor</p>
                         <p class="contact">maria@gproa.com</p>
                         <div class="stats">
@@ -842,7 +845,7 @@
                             <div class="employee-avatar bodega">CF</div>
                             <div class="employee-status online"></div>
                         </div>
-                        <h4>Carlos Fernández</h4>
+                        <h4>Carlos FernÃƒÆ’Ã†â€™Ãƒâ€š¡ndez</h4>
                         <p class="role-badge bodega">Bodeguero</p>
                         <p class="contact">carlos@gproa.com</p>
                         <div class="stats">
@@ -859,7 +862,7 @@
                             <div class="employee-avatar vendedor">AR</div>
                             <div class="employee-status offline"></div>
                         </div>
-                        <h4>Ana Rodríguez</h4>
+                        <h4>Ana RodrÃƒÆ’Ã†â€™Ãƒâ€š­guez</h4>
                         <p class="role-badge vendedor">Vendedor</p>
                         <p class="contact">ana@gproa.com</p>
                         <div class="stats">
@@ -876,7 +879,7 @@
                             <div class="employee-avatar bodega">RM</div>
                             <div class="employee-status online"></div>
                         </div>
-                        <h4>Roberto Martínez</h4>
+                        <h4>Roberto MartÃƒÆ’Ã†â€™Ãƒâ€š­nez</h4>
                         <p class="role-badge bodega">Bodeguero</p>
                         <p class="contact">roberto@gproa.com</p>
                         <div class="stats">
@@ -926,7 +929,7 @@
                         <div class="permissions-list">
                             <div class="permission">
                                 <input type="checkbox" checked disabled>
-                                <label>Gestión de inventario</label>
+                                <label>GestiÃƒÆ’Ã†â€™Ãƒâ€š³n de inventario</label>
                             </div>
                             <div class="permission">
                                 <input type="checkbox" checked disabled>
@@ -934,11 +937,11 @@
                             </div>
                             <div class="permission">
                                 <input type="checkbox" checked disabled>
-                                <label>Gestión de bodega</label>
+                                <label>GestiÃƒÆ’Ã†â€™Ãƒâ€š³n de bodega</label>
                             </div>
                             <div class="permission">
                                 <input type="checkbox" checked disabled>
-                                <label>Gestión de usuarios</label>
+                                <label>GestiÃƒÆ’Ã†â€™Ãƒâ€š³n de usuarios</label>
                             </div>
                             <div class="permission">
                                 <input type="checkbox" checked disabled>
@@ -946,7 +949,7 @@
                             </div>
                             <div class="permission">
                                 <input type="checkbox" checked disabled>
-                                <label>Configuración</label>
+                                <label>ConfiguraciÃƒÆ’Ã†â€™Ãƒâ€š³n</label>
                             </div>
                         </div>
                         <button class="action-btn-full">
@@ -970,7 +973,7 @@
                             </div>
                             <div class="permission">
                                 <input type="checkbox" disabled>
-                                <label>Gestión de usuarios</label>
+                                <label>GestiÃƒÆ’Ã†â€™Ãƒâ€š³n de usuarios</label>
                             </div>
                             <div class="permission">
                                 <input type="checkbox" disabled>
@@ -978,7 +981,7 @@
                             </div>
                             <div class="permission">
                                 <input type="checkbox" disabled>
-                                <label>Configuración</label>
+                                <label>ConfiguraciÃƒÆ’Ã†â€™Ãƒâ€š³n</label>
                             </div>
                             <div class="permission">
                                 <input type="checkbox" checked disabled>
@@ -998,7 +1001,7 @@
                         <div class="permissions-list">
                             <div class="permission">
                                 <input type="checkbox" checked disabled>
-                                <label>Gestión de bodega</label>
+                                <label>GestiÃƒÆ’Ã†â€™Ãƒâ€š³n de bodega</label>
                             </div>
                             <div class="permission">
                                 <input type="checkbox" checked disabled>
@@ -1014,11 +1017,11 @@
                             </div>
                             <div class="permission">
                                 <input type="checkbox" disabled>
-                                <label>Gestión de usuarios</label>
+                                <label>GestiÃƒÆ’Ã†â€™Ãƒâ€š³n de usuarios</label>
                             </div>
                             <div class="permission">
                                 <input type="checkbox" disabled>
-                                <label>Configuración</label>
+                                <label>ConfiguraciÃƒÆ’Ã†â€™Ãƒâ€š³n</label>
                             </div>
                         </div>
                         <button class="action-btn-full">
@@ -1033,9 +1036,9 @@
                 <div class="section-header">
                     <div class="header-actions">
                         <select class="filter-select">
-                            <option>Últimos 7 días</option>
-                            <option>Último mes</option>
-                            <option>Último trimestre</option>
+                            <option>ÃƒÆ’Ã†â€™Ãƒâ€¦¡ltimos 7 dÃƒÆ’Ã†â€™Ãƒâ€š­as</option>
+                            <option>ÃƒÆ’Ã†â€™Ãƒâ€¦¡ltimo mes</option>
+                            <option>ÃƒÆ’Ã†â€™Ãƒâ€¦¡ltimo trimestre</option>
                             <option>Personalizado</option>
                         </select>
                         <button class="btn btn-secondary">
@@ -1050,7 +1053,7 @@
                             <i class="fas fa-chart-line"></i>
                         </div>
                         <h3>Reporte de Ventas</h3>
-                        <p>Análisis detallado de ventas por período, categoría y vendedor</p>
+                        <p>AnÃƒÆ’Ã†â€™Ãƒâ€š¡lisis detallado de ventas por perÃƒÆ’Ã†â€™Ãƒâ€š­odo, categorÃƒÆ’Ã†â€™Ãƒâ€š­a y vendedor</p>
                         <div class="report-stats">
                             <span>Total: $318,250</span>
                             <span>Transacciones: 156</span>
@@ -1065,7 +1068,7 @@
                             <i class="fas fa-boxes"></i>
                         </div>
                         <h3>Reporte de Inventario</h3>
-                        <p>Estado actual, rotación, obsolescencia y niveles de stock</p>
+                        <p>Estado actual, rotaciÃƒÆ’Ã†â€™Ãƒâ€š³n, obsolescencia y niveles de stock</p>
                         <div class="report-stats">
                             <span>SKUs: 892</span>
                             <span>Valor: $485,320</span>
@@ -1080,7 +1083,7 @@
                             <i class="fas fa-warehouse"></i>
                         </div>
                         <h3>Reporte de Bodega</h3>
-                        <p>Movimientos, transferencias y utilización de capacidad</p>
+                        <p>Movimientos, transferencias y utilizaciÃƒÆ’Ã†â€™Ãƒâ€š³n de capacidad</p>
                         <div class="report-stats">
                             <span>Entradas: 23</span>
                             <span>Salidas: 45</span>
@@ -1095,7 +1098,7 @@
                             <i class="fas fa-users"></i>
                         </div>
                         <h3>Reporte de Empleados</h3>
-                        <p>Productividad, asistencia, comisiones y evaluación de desempeño</p>
+                        <p>Productividad, asistencia, comisiones y evaluaciÃƒÆ’Ã†â€™Ãƒâ€š³n de desempeÃƒÆ’Ã†â€™Ãƒâ€š±o</p>
                         <div class="report-stats">
                             <span>Empleados: 8</span>
                             <span>Activos: 6</span>
@@ -1109,8 +1112,8 @@
                         <div class="report-icon analytics">
                             <i class="fas fa-chart-bar"></i>
                         </div>
-                        <h3>Análisis de Rentabilidad</h3>
-                        <p>Margen, costo de operación y rentabilidad por línea de producto</p>
+                        <h3>AnÃƒÆ’Ã†â€™Ãƒâ€š¡lisis de Rentabilidad</h3>
+                        <p>Margen, costo de operaciÃƒÆ’Ã†â€™Ãƒâ€š³n y rentabilidad por lÃƒÆ’Ã†â€™Ãƒâ€š­nea de producto</p>
                         <div class="report-stats">
                             <span>Margen Promedio: 28%</span>
                             <span>ROI: 145%</span>
@@ -1147,8 +1150,8 @@
 
                 <div class="ai-info-banner">
                     <div class="banner-content">
-                        <h3>GProA AI Analytics - Versión Beta</h3>
-                        <p>Herramientas de inteligencia artificial para análisis predictivo, recomendaciones personalizadas y detección inteligente de anomalías en tu negocio.</p>
+                        <h3>GProA AI Analytics - VersiÃƒÆ’Ã†â€™Ãƒâ€š³n Beta</h3>
+                        <p>Herramientas de inteligencia artificial para anÃƒÆ’Ã†â€™Ãƒâ€š¡lisis predictivo, recomendaciones personalizadas y detecciÃƒÆ’Ã†â€™Ãƒâ€š³n inteligente de anomalÃƒÆ’Ã†â€™Ãƒâ€š­as en tu negocio.</p>
                     </div>
                 </div>
 
@@ -1157,18 +1160,18 @@
                         <div class="ai-icon prediction">
                             <i class="fas fa-crystal-ball"></i>
                         </div>
-                        <h3>Predicción de Ventas</h3>
-                        <p>Modelos de ML que predicen tendencias de ventas con hasta 3 meses de anticipación</p>
+                        <h3>PredicciÃƒÆ’Ã†â€™Ãƒâ€š³n de Ventas</h3>
+                        <p>Modelos de ML que predicen tendencias de ventas con hasta 3 meses de anticipaciÃƒÆ’Ã†â€™Ãƒâ€š³n</p>
                         <div class="prediction-sample">
                             <div class="prediction-item">
-                                <span>Próxima semana</span>
+                                <span>PrÃƒÆ’Ã†â€™Ãƒâ€š³xima semana</span>
                                 <div class="progress-bar">
                                     <div class="progress-fill" style="width: 85%;"></div>
                                 </div>
                                 <span class="value">+12.5%</span>
                             </div>
                             <div class="prediction-item">
-                                <span>Próximo mes</span>
+                                <span>PrÃƒÆ’Ã†â€™Ãƒâ€š³ximo mes</span>
                                 <div class="progress-bar">
                                     <div class="progress-fill" style="width: 68%;"></div>
                                 </div>
@@ -1176,7 +1179,7 @@
                             </div>
                         </div>
                         <button class="btn btn-primary">
-                            <i class="fas fa-play"></i> Activar Análisis
+                            <i class="fas fa-play"></i> Activar AnÃƒÆ’Ã†â€™Ãƒâ€š¡lisis
                         </button>
                     </div>
 
@@ -1192,7 +1195,7 @@
                                 <span class="rec-confidence">Confianza: 94%</span>
                             </div>
                             <div class="rec-item">
-                                <span class="rec-label">Promoción cruzada Cereal + Leche</span>
+                                <span class="rec-label">PromociÃƒÆ’Ã†â€™Ãƒâ€š³n cruzada Cereal + Leche</span>
                                 <span class="rec-confidence">Confianza: 87%</span>
                             </div>
                             <div class="rec-item">
@@ -1209,12 +1212,12 @@
                         <div class="ai-icon anomalies">
                             <i class="fas fa-exclamation-circle"></i>
                         </div>
-                        <h3>Detección de Anomalías</h3>
+                        <h3>DetecciÃƒÆ’Ã†â€™Ãƒâ€š³n de AnomalÃƒÆ’Ã†â€™Ãƒâ€š­as</h3>
                         <p>IA que identifica comportamientos inusuales en ventas, inventario y operaciones</p>
                         <div class="anomalies-sample">
                             <div class="anomaly-item warning">
                                 <i class="fas fa-exclamation-triangle"></i>
-                                <span>Caída anómala del 34% en ventas de Bebidas</span>
+                                <span>CaÃƒÆ’Ã†â€™Ãƒâ€š­da anÃƒÆ’Ã†â€™Ãƒâ€š³mala del 34% en ventas de Bebidas</span>
                             </div>
                             <div class="anomaly-item success">
                                 <i class="fas fa-check-circle"></i>
@@ -1222,11 +1225,11 @@
                             </div>
                             <div class="anomaly-item critical">
                                 <i class="fas fa-times-circle"></i>
-                                <span>Posible discrepancia en conteo de Lácteos</span>
+                                <span>Posible discrepancia en conteo de LÃƒÆ’Ã†â€™Ãƒâ€š¡cteos</span>
                             </div>
                         </div>
                         <button class="btn btn-primary">
-                            <i class="fas fa-play"></i> Analizar Anomalías
+                            <i class="fas fa-play"></i> Analizar AnomalÃƒÆ’Ã†â€™Ãƒâ€š­as
                         </button>
                     </div>
 
@@ -1235,7 +1238,7 @@
                             <i class="fas fa-receipt"></i>
                         </div>
                         <h3>OCR de Documentos</h3>
-                        <p>Escaneo inteligente de facturas, guías y documentos para captura automática de datos</p>
+                        <p>Escaneo inteligente de facturas, guÃƒÆ’Ã†â€™Ãƒâ€š­as y documentos para captura automÃƒÆ’Ã†â€™Ãƒâ€š¡tica de datos</p>
                         <div class="ocr-sample">
                             <div class="ocr-upload">
                                 <i class="fas fa-cloud-upload-alt"></i>
@@ -1253,7 +1256,7 @@
                             <i class="fas fa-chart-area"></i>
                         </div>
                         <h3>Forecasting Avanzado</h3>
-                        <p>Proyecciones de demanda con técnicas ARIMA, Prophet y Deep Learning</p>
+                        <p>Proyecciones de demanda con tÃƒÆ’Ã†â€™Ãƒâ€š©cnicas ARIMA, Prophet y Deep Learning</p>
                         <div class="forecast-sample">
                             <div class="forecast-chart">
                                 <div class="forecast-bar" style="height: 45%; background: #3b82f6;"></div>
@@ -1262,7 +1265,7 @@
                                 <div class="forecast-bar" style="height: 68%; background: #8b5cf6;"></div>
                                 <div class="forecast-bar" style="height: 75%; background: #8b5cf6;"></div>
                             </div>
-                            <p class="forecast-note">Predicción próximos 5 días</p>
+                            <p class="forecast-note">PredicciÃƒÆ’Ã†â€™Ãƒâ€š³n prÃƒÆ’Ã†â€™Ãƒâ€š³ximos 5 dÃƒÆ’Ã†â€™Ãƒâ€š­as</p>
                         </div>
                         <button class="btn btn-primary">
                             <i class="fas fa-play"></i> Generar Forecast
@@ -1273,8 +1276,8 @@
                         <div class="ai-icon clustering">
                             <i class="fas fa-project-diagram"></i>
                         </div>
-                        <h3>Segmentación de Clientes</h3>
-                        <p>Clustering automático de clientes por comportamiento, valor y preferencias</p>
+                        <h3>SegmentaciÃƒÆ’Ã†â€™Ãƒâ€š³n de Clientes</h3>
+                        <p>Clustering automÃƒÆ’Ã†â€™Ãƒâ€š¡tico de clientes por comportamiento, valor y preferencias</p>
                         <div class="clustering-sample">
                             <div class="segment-item vip">
                                 <span class="segment-name">VIP</span>
@@ -1303,27 +1306,27 @@
                     <div class="roadmap-items">
                         <div class="roadmap-item available">
                             <span class="roadmap-badge">Disponible</span>
-                            <p>Predicción de Ventas</p>
+                            <p>PredicciÃƒÆ’Ã†â€™Ãƒâ€š³n de Ventas</p>
                         </div>
                         <div class="roadmap-item available">
                             <span class="roadmap-badge">Disponible</span>
                             <p>Recomendaciones</p>
                         </div>
                         <div class="roadmap-item coming">
-                            <span class="roadmap-badge">Próximamente</span>
+                            <span class="roadmap-badge">PrÃƒÆ’Ã†â€™Ãƒâ€š³ximamente</span>
                             <p>IA Generativa para Reportes</p>
                         </div>
                         <div class="roadmap-item coming">
-                            <span class="roadmap-badge">Próximamente</span>
+                            <span class="roadmap-badge">PrÃƒÆ’Ã†â€™Ãƒâ€š³ximamente</span>
                             <p>Chatbot IA para Soporte</p>
                         </div>
                         <div class="roadmap-item coming">
-                            <span class="roadmap-badge">Próximamente</span>
-                            <p>Visión por Computadora para Conteo</p>
+                            <span class="roadmap-badge">PrÃƒÆ’Ã†â€™Ãƒâ€š³ximamente</span>
+                            <p>VisiÃƒÆ’Ã†â€™Ãƒâ€š³n por Computadora para Conteo</p>
                         </div>
                         <div class="roadmap-item coming">
-                            <span class="roadmap-badge">Próximamente</span>
-                            <p>Optimización de Rutas de Distribución</p>
+                            <span class="roadmap-badge">PrÃƒÆ’Ã†â€™Ãƒâ€š³ximamente</span>
+                            <p>OptimizaciÃƒÆ’Ã†â€™Ãƒâ€š³n de Rutas de DistribuciÃƒÆ’Ã†â€™Ãƒâ€š³n</p>
                         </div>
                     </div>
                 </div>
@@ -1350,6 +1353,81 @@
         </div>
     </div>
 
+    <div id="loginOverlay" class="login-overlay hidden">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="logo"><i class="fas fa-cube"></i> <span>GProA</span></div>
+                <h2>Iniciar SesiÃƒÆ’³n</h2>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Correo ElectrÃƒÆ’³nico</label>
+                    <input type="email" id="loginEmail" required placeholder="admin@gproa.com">
+                </div>
+                <div class="form-group">
+                    <label>ContraseÃƒÆ’±a</label>
+                    <input type="password" id="loginPassword" required placeholder="âââ€š¬¢âââ€š¬¢âââ€š¬¢âââ€š¬¢âââ€š¬¢âââ€š¬¢âââ€š¬¢âââ€š¬¢">
+                </div>
+                <div class="form-group">
+                    <label>Empresa (Tenant ID) - Opcional</label>
+                    <input type="text" id="loginTenantId" placeholder="000000000000000000000001">
+                </div>
+                <button type="submit" class="btn btn-primary btn-login">Iniciar SesiÃƒÆ’³n</button>
+                <div class="demo-credentials">
+                    <button type="button" id="btn-demo-login" class="btn btn-secondary btn-demo">
+                        <i class="fas fa-user"></i> Usar credenciales de demo
+                    </button>
+                    <small class="demo-hint">Admin: admin@gproa.com / admin123</small>
+                </div>
+            </form>
+            <div class="login-footer">
+                <p>Ãƒâ€š¿No tienes cuenta? <a href="#" id="showRegister">RegÃƒÆ’­strate</a></p>
+            </div>
+        </div>
+    
+        <div id="registerOverlay" class="login-overlay hidden">
+            <div class="login-card">
+                <div class="login-header">
+                    <div class="logo"><i class="fas fa-cube"></i> <span>GProA</span></div>
+                    <h2>Crear Cuenta</h2>
+                </div>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label>Correo ElectrÃƒÆ’³nico</label>
+                        <input type="email" id="regEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label>ContraseÃƒÆ’±a (mÃƒÆ’­n. 6 caracteres)</label>
+                        <input type="password" id="regPassword" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre</label>
+                        <input type="text" id="regFirstName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Apellido</label>
+                        <input type="text" id="regLastName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Rol</label>
+                        <select id="regRole">
+                            <option value="seller">Vendedor</option>
+                            <option value="warehouse">Bodeguero</option>
+                            <option value="supervisor">Supervisor</option>
+                            <option value="auditor">Auditor</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-register">Crear Cuenta</button>
+                </form>
+                <div class="login-footer">
+                    <p>Ãƒâ€š¿Ya tienes cuenta? <a href="#" id="showLogin">Iniciar sesiÃƒÆ’³n</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
     <script src="script.js"></script>
 </body>
 </html>
+
+
+

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * GProA - Error Middleware
  * backend/middlewares/errorMiddleware.js
  */
@@ -6,15 +6,65 @@
 const logger = require('../utils/logger');
 const { errorHandler } = require('../utils/errors');
 
-// Middleware de manejo de errores
+const isDangerousKey = (key) => {
+    return key.startsWith('$') || key.includes('.');
+};
+
+const sanitizeValue = (value) => {
+    if (Array.isArray(value)) {
+        return value.map(sanitizeValue);
+    }
+    if (value !== null && typeof value === 'object') {
+        const cleaned = {};
+        for (const [key, val] of Object.entries(value)) {
+            if (isDangerousKey(key)) continue;
+            cleaned[key] = sanitizeValue(val);
+        }
+        return cleaned;
+    }
+    if (typeof value === 'string') {
+        return value.trim();
+    }
+    return value;
+};
+
+const sanitizeInput = (req, res, next) => {
+    const sanitizeObject = (obj, preservePassword) => {
+        if (!obj || typeof obj !== 'object') return obj;
+        if (Array.isArray(obj)) {
+            return obj.map((item, i) => sanitizeObject(item, preservePassword));
+        }
+        const cleaned = {};
+        for (const [key, value] of Object.entries(obj)) {
+            if (isDangerousKey(key)) continue;
+            if (key === 'password') {
+                cleaned[key] = value;
+                continue;
+            }
+            cleaned[key] = sanitizeValue(value);
+        }
+        return cleaned;
+    };
+
+    if (req.body && typeof req.body === 'object') {
+        req.body = sanitizeObject(req.body, true);
+    }
+    if (req.query && typeof req.query === 'object') {
+        req.query = sanitizeObject(req.query, false);
+    }
+    if (req.params && typeof req.params === 'object') {
+        req.params = sanitizeObject(req.params, false);
+    }
+    next();
+};
+
 const handleError = (err, req, res, next) => {
     errorHandler(err, req, res, next);
 };
 
-// Middleware para rutas no encontradas
 const notFound = (req, res) => {
     logger.warn('Ruta no encontrada', { path: req.path, method: req.method });
-    
+
     res.status(404).json({
         status: 'error',
         code: 'NOT_FOUND',
@@ -23,10 +73,9 @@ const notFound = (req, res) => {
     });
 };
 
-// Middleware para logging de requests
 const requestLogger = (req, res, next) => {
     const start = Date.now();
-    
+
     res.on('finish', () => {
         const duration = Date.now() - start;
         const log = {
@@ -36,7 +85,7 @@ const requestLogger = (req, res, next) => {
             duration: `${duration}ms`,
             ip: req.ip
         };
-        
+
         if (res.statusCode >= 500) {
             logger.error('Request error', log);
         } else if (res.statusCode >= 400) {
@@ -45,59 +94,44 @@ const requestLogger = (req, res, next) => {
             logger.http('Request', log);
         }
     });
-    
+
     next();
 };
 
-// Middleware para sanitizar inputs
-const sanitizeInput = (req, res, next) => {
-    // Basic sanitization - trim strings
-    if (req.body && typeof req.body === 'object') {
-        for (const [key, value] of Object.entries(req.body)) {
-            if (typeof value === 'string') {
-                req.body[key] = value.trim();
-            }
-        }
-    }
-    next();
-};
-
-// Middleware para CORS
 const corsMiddleware = (req, res, next) => {
     res.header('Access-Control-Allow-Origin', '*');
     res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Tenant-ID');
-    
+
     if (req.method === 'OPTIONS') {
         return res.sendStatus(200);
     }
-    
+
     next();
 };
 
-// Rate limiting simple (en memoria)
 const rateLimit = new Map();
 
 const rateLimitMiddleware = (options = {}) => {
     const { windowMs = 60000, maxRequests = 100 } = options;
-    
+
     return (req, res, next) => {
         const key = req.ip || req.connection.remoteAddress;
         const now = Date.now();
-        
+
         if (!rateLimit.has(key)) {
             rateLimit.set(key, { count: 1, reset: now + windowMs });
             return next();
         }
-        
+
         const record = rateLimit.get(key);
-        
+
         if (now > record.reset) {
             record.count = 1;
             record.reset = now + windowMs;
             return next();
         }
-        
+
         if (record.count >= maxRequests) {
             logger.warn('Rate limit excedido', { ip: key });
             return res.status(429).json({
@@ -106,13 +140,12 @@ const rateLimitMiddleware = (options = {}) => {
                 message: 'Demasiadas solicitudes. Intenta más tarde.'
             });
         }
-        
+
         record.count++;
         next();
     };
 };
 
-// Cleanup de rate limit cada 5 minutos
 setInterval(() => {
     const now = Date.now();
     for (const [key, record] of rateLimit.entries()) {

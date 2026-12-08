@@ -7,12 +7,13 @@ const Product = require('../models/Product');
 const Event = require('../models/Event');
 const logger = require('../utils/logger');
 const { NotFoundError, ValidationError } = require('../utils/errors');
-const { PRODUCT_STATUS } = require('../utils/validator');
+const { PRODUCT_STATUS, toObjectId } = require('../utils/validator');
 
 class InventoryService {
     // Obtener todos los productos
     async getProducts(tenantId, filters = {}) {
-        const query = { tenantId, isDeleted: false, ...filters };
+        const safeTenantId = toObjectId(tenantId, 'tenantId');
+        const query = { tenantId: safeTenantId, isDeleted: false, ...filters };
         return Product.find(query).sort({ name: 1 }).limit(100);
     }
 
@@ -134,7 +135,7 @@ class InventoryService {
     // Obtener resumen de inventario
     async getSummary(tenantId) {
         const result = await Product.aggregate([
-            { $match: { tenantId, status: PRODUCT_STATUS.ACTIVE, isDeleted: false } },
+            { $match: { tenantId: toObjectId(tenantId, 'tenantId'), status: PRODUCT_STATUS.ACTIVE, isDeleted: false } },
             {
                 $group: {
                     _id: null,
@@ -146,7 +147,7 @@ class InventoryService {
         ]);
 
         const lowStockCount = await Product.countDocuments({
-            tenantId,
+            tenantId: toObjectId(tenantId, 'tenantId'),
             $expr: { $lte: ['$stock', '$minStock'] },
             status: PRODUCT_STATUS.ACTIVE,
             isDeleted: false
@@ -163,7 +164,7 @@ class InventoryService {
     // Obtener alertas de stock bajo
     async getAlerts(tenantId) {
         const products = await Product.find({
-            tenantId,
+            tenantId: toObjectId(tenantId, 'tenantId'),
             $expr: { $lte: ['$stock', '$minStock'] },
             status: PRODUCT_STATUS.ACTIVE,
             isDeleted: false

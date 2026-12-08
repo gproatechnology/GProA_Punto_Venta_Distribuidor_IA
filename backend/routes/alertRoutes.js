@@ -1,4 +1,4 @@
-/**
+﻿/**
  * GProA - Alert Routes
  * backend/routes/alertRoutes.js
  */
@@ -11,17 +11,19 @@ const alertService = require('../services/alertService');
 router.get('/', async (req, res, next) => {
     try {
         const { type, severity, unread, limit } = req.query;
-        
+        const tenantId = req.tenantId;
+
         const filters = {
             type,
             severity,
             unread: unread === 'true',
-            limit: limit ? parseInt(limit) : 50
+            limit: limit ? parseInt(limit) : 50,
+            tenantId
         };
-        
+
         const alerts = alertService.getAlerts(filters);
-        const unreadCount = alertService.getUnreadCount();
-        
+        const unreadCount = alertService.getUnreadCount(tenantId);
+
         res.json({
             success: true,
             data: alerts,
@@ -33,62 +35,13 @@ router.get('/', async (req, res, next) => {
     }
 });
 
-// GET /api/alerts/:id - Obtener alerta específica
-router.get('/:id', async (req, res, next) => {
-    try {
-        const alerts = alertService.getAlerts({ limit: 1000 });
-        const alert = alerts.find(a => a.id === req.params.id);
-        
-        if (!alert) {
-            return res.status(404).json({
-                success: false,
-                message: 'Alerta no encontrada'
-            });
-        }
-        
-        res.json({
-            success: true,
-            data: alert
-        });
-    } catch (error) {
-        next(error);
-    }
-});
-
-// PUT /api/alerts/:id/read - Marcar como leída
-router.put('/:id/read', async (req, res, next) => {
-    try {
-        const success = alertService.markAsRead(req.params.id);
-        
-        res.json({
-            success,
-            message: success ? 'Alerta marcada como leída' : 'Alerta no encontrada'
-        });
-    } catch (error) {
-        next(error);
-    }
-});
-
-// PUT /api/alerts/read-all - Marcar todas como leídas
-router.put('/read-all', async (req, res, next) => {
-    try {
-        const count = alertService.markAllAsRead();
-        
-        res.json({
-            success: true,
-            message: `${count} alertas marcadas como leídas`
-        });
-    } catch (error) {
-        next(error);
-    }
-});
-
 // GET /api/alerts/count - Contador de alertas
 router.get('/count', async (req, res, next) => {
     try {
-        const count = alertService.getUnreadCount();
-        const alerts = alertService.getAlerts({ limit: 1000 });
-        
+        const tenantId = req.tenantId;
+        const count = alertService.getUnreadCount(tenantId);
+        const alerts = alertService.getAlerts({ limit: 1000, tenantId });
+
         res.json({
             success: true,
             unreadCount: count,
@@ -109,14 +62,67 @@ router.get('/count', async (req, res, next) => {
     }
 });
 
+// GET /api/alerts/:id - Obtener alerta específica
+router.get('/:id', async (req, res, next) => {
+    try {
+        const tenantId = req.tenantId;
+        const alerts = alertService.getAlerts({ limit: 1000, tenantId });
+        const alert = alerts.find(a => a.id === req.params.id);
+
+        if (!alert) {
+            return res.status(404).json({
+                success: false,
+                message: 'Alerta no encontrada'
+            });
+        }
+
+        res.json({
+            success: true,
+            data: alert
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// PUT /api/alerts/read-all - Marcar todas como leídas
+router.put('/read-all', async (req, res, next) => {
+    try {
+        const tenantId = req.tenantId;
+        const count = alertService.markAllAsRead(tenantId);
+
+        res.json({
+            success: true,
+            message: count + ' alertas marcadas como leídas'
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// PUT /api/alerts/:id/read - Marcar como leída
+router.put('/:id/read', async (req, res, next) => {
+    try {
+        const success = alertService.markAsRead(req.params.id);
+
+        res.json({
+            success,
+            message: success ? 'Alerta marcada como leída' : 'Alerta no encontrada'
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
 // DELETE /api/alerts - Limpiar alertas
 router.delete('/', async (req, res, next) => {
     try {
-        const count = alertService.clearAlerts();
-        
+        const tenantId = req.tenantId;
+        const count = alertService.clearAlerts(tenantId);
+
         res.json({
             success: true,
-            message: `${count} alertas eliminadas`
+            message: count + ' alertas eliminadas'
         });
     } catch (error) {
         next(error);

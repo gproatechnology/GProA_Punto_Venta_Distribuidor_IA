@@ -7,7 +7,7 @@ const Product = require('../models/Product');
 const Sale = require('../models/Sale');
 const InventoryMovement = require('../models/InventoryMovement');
 const Event = require('../models/Event');
-const { PRODUCT_STATUS, STATUS } = require('../utils/validator');
+const { PRODUCT_STATUS, STATUS, toObjectId } = require('../utils/validator');
 
 class DashboardService {
     // Métricas principales del dashboard
@@ -21,7 +21,7 @@ class DashboardService {
         // Ventas de hoy
         const todaySales = await Sale.aggregate([
             { $match: { 
-                tenantId,
+                tenantId: toObjectId(tenantId, 'tenantId'),
                 status: STATUS.COMPLETED,
                 date: { $gte: today, $lt: tomorrow }
             }},
@@ -55,7 +55,7 @@ class DashboardService {
 
         // Resumen de inventario
         const inventorySummary = await Product.aggregate([
-            { $match: { tenantId, status: PRODUCT_STATUS.ACTIVE, isDeleted: false } },
+            { $match: { tenantId: toObjectId(tenantId, 'tenantId'), status: PRODUCT_STATUS.ACTIVE, isDeleted: false } },
             {
                 $group: {
                     _id: null,
@@ -91,7 +91,7 @@ class DashboardService {
         // Ventas por método de pago hoy
         const paymentMethods = await Sale.aggregate([
             { $match: { 
-                tenantId,
+                tenantId: toObjectId(tenantId, 'tenantId'),
                 status: STATUS.COMPLETED,
                 date: { $gte: today, $lt: tomorrow }
             }},
@@ -158,7 +158,7 @@ class DashboardService {
         // Ventas últimos 7 días
         const salesLast7 = await Sale.aggregate([
             { $match: { 
-                tenantId,
+                tenantId: toObjectId(tenantId, 'tenantId'),
                 status: STATUS.COMPLETED,
                 date: { $gte: last7Days }
             }},
@@ -174,7 +174,7 @@ class DashboardService {
         // Ventas últimos 30 días
         const salesLast30 = await Sale.aggregate([
             { $match: { 
-                tenantId,
+                tenantId: toObjectId(tenantId, 'tenantId'),
                 status: STATUS.COMPLETED,
                 date: { $gte: last30Days }
             }},
@@ -226,7 +226,7 @@ class DashboardService {
 
         const topProducts = await Sale.aggregate([
             { $match: { 
-                tenantId,
+                tenantId: toObjectId(tenantId, 'tenantId'),
                 status: STATUS.COMPLETED,
                 date: { $gte: thirtyDaysAgo }
             }},
@@ -269,7 +269,7 @@ class DashboardService {
 
         const movements = await InventoryMovement.aggregate([
             { $match: { 
-                tenantId,
+                tenantId: toObjectId(tenantId, 'tenantId'),
                 type: 'salida',
                 createdAt: { $gte: thirtyDaysAgo }
             }},

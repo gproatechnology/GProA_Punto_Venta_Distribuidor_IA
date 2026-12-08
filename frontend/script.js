@@ -1,6 +1,6 @@
 /**
  * GProA - Sistema de Punto de Venta Distribuidor IA
- * Script.js - Lógica principal de la aplicación
+ * Script.js - LÃƒÆ’³gica principal de la aplicaciÃƒÆ’³n
  */
 
 // ============ DOM ELEMENTS ============
@@ -16,64 +16,283 @@ const newSaleBtn = document.getElementById('new-sale-btn');
 const modalClose = document.querySelector('.modal-close');
 const tabButtons = document.querySelectorAll('.tab-btn');
 
-// ============ SECCIÓN TITLES ============
+// ============ SECCIÃƒÆ’ââ‚¬Å“N TITLES ============
 const sectionTitles = {
     'dashboard': { title: 'Dashboard', subtitle: 'Bienvenido a GProA Sistema de Punto de Venta' },
-    'sales': { title: 'Punto de Venta', subtitle: 'Gestión de ventas y transacciones' },
+    'sales': { title: 'Punto de Venta', subtitle: 'GestiÃƒÆ’³n de ventas y transacciones' },
     'inventory': { title: 'Inventario', subtitle: 'Control de productos y stock' },
-    'warehouse': { title: 'Bodega', subtitle: 'Gestión de almacenamiento y movimientos' },
+    'warehouse': { title: 'Bodega', subtitle: 'GestiÃƒÆ’³n de almacenamiento y movimientos' },
     'traceability': { title: 'Trazabilidad', subtitle: 'Rastreo completo de productos' },
-    'employees': { title: 'Trabajadores', subtitle: 'Gestión de personal y roles' },
-    'permissions': { title: 'Roles y Permisos', subtitle: 'Control de acceso y autorización' },
-    'reports': { title: 'Reportes', subtitle: 'Análisis e informes del negocio' },
+    'employees': { title: 'Trabajadores', subtitle: 'GestiÃƒÆ’³n de personal y roles' },
+    'permissions': { title: 'Roles y Permisos', subtitle: 'Control de acceso y autorizaciÃƒÆ’³n' },
+    'reports': { title: 'Reportes', subtitle: 'AnÃƒÆ’¡lisis e informes del negocio' },
     'ai-analytics': { title: 'AI Analytics', subtitle: 'Inteligencia artificial para tu negocio' }
 };
 
-// ============ INICIALIZACIÓN ============
-document.addEventListener('DOMContentLoaded', function() {
+// ============ DOM ELEMENTS AUTH ============
+const loginOverlay = document.getElementById('loginOverlay');
+const registerOverlay = document.getElementById('registerOverlay');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const logoutBtn = document.getElementById('logoutBtn');
+const showRegisterBtn = document.getElementById('showRegisterBtn');
+const showLoginBtn = document.getElementById('showLoginBtn');
+const btnDemoLogin = document.getElementById('btn-demo-login');
+
+// ============ AUTENTICACIÃƒÆ’ââ‚¬Å“N ============
+function getToken() {
+    return localStorage.getItem('gproa_token') || null;
+}
+
+function setToken(token) {
+    if (token) {
+        localStorage.setItem('gproa_token', token);
+    }
+}
+
+function removeToken() {
+    localStorage.removeItem('gproa_token');
+}
+
+function getUser() {
+    try {
+        const raw = localStorage.getItem('gproa_user');
+        return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function setUser(user) {
+    if (user) {
+        localStorage.setItem('gproa_user', JSON.stringify(user));
+    }
+}
+
+function isAuthenticated() {
+    return !!getToken();
+}
+
+function showLoginOverlay() {
+    if (loginOverlay) {
+        loginOverlay.classList.remove('hidden');
+    }
+}
+
+function hideLoginOverlay() {
+    if (loginOverlay) {
+        loginOverlay.classList.add('hidden');
+    }
+}
+
+function showRegisterOverlay() {
+    if (registerOverlay) {
+        registerOverlay.classList.remove('hidden');
+    }
+    if (loginOverlay) {
+        loginOverlay.classList.add('hidden');
+    }
+}
+
+function hideRegisterOverlay() {
+    if (registerOverlay) {
+        registerOverlay.classList.add('hidden');
+    }
+}
+
+async function handleLogin(email, password, tenantId) {
+    const data = await apiClient.login(email, password, tenantId);
+    const token = data && (data.token || data.accessToken || (data.data && data.data.token));
+    const user = data && (data.user || (data.data && data.data.user) || data);
+    if (token) {
+        setToken(token);
+    }
+    if (user) {
+        setUser(user);
+    }
+    updateUIAfterLogin(user);
+    initializeNavigation();
+    initializeEventListeners();
+    initializeAPIData();
+    return data;
+}
+
+async function handleRegister(data) {
+    return await apiClient.register(data);
+}
+
+function logout() {
+    removeToken();
+    localStorage.removeItem('gproa_user');
+    if (logoutBtn) { logoutBtn.style.display = 'none'; }
+    if (userInfo) { userInfo.style.display = 'none'; }
+    hideLoginOverlay();
+    hideRegisterOverlay();
+    showLoginOverlay();
+    updateUIAfterLogin(null);
+}
+
+function updateUIAfterLogin(user) {
+    if (user) {
+        hideLoginOverlay();
+        hideRegisterOverlay();
+        if (logoutBtn) { logoutBtn.style.display = 'inline-block'; }
+        if (userInfo) { userInfo.style.display = 'flex'; }
+        const userNameEl = document.getElementById('userName');
+        const userRoleEl = document.getElementById('userRole');
+        if (userNameEl) { userNameEl.textContent = user.name || user.email || 'Usuario'; userNameEl.style.display = ''; }
+        if (userRoleEl) { userRoleEl.textContent = user.role || user.rol || 'Rol'; userRoleEl.style.display = ''; }
+    } else {
+        showLoginOverlay();
+        if (logoutBtn) { logoutBtn.style.display = 'none'; }
+        if (userInfo) { userInfo.style.display = 'none'; }
+        const userNameEl = document.getElementById('userName');
+        const userRoleEl = document.getElementById('userRole');
+        if (userNameEl) { userNameEl.style.display = 'none'; }
+        if (userRoleEl) { userRoleEl.style.display = 'none'; }
+    }
+}
+
+function requireAuth() {
+    if (!isAuthenticated()) {
+        showLoginOverlay();
+        return false;
+    }
+    return true;
+}
+
+function initializeAuthListeners() {
+    if (loginForm) {
+        loginForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("loginEmail").value;
+            const password = document.getElementById("loginPassword").value;
+            const tenantId = document.getElementById("loginTenantId").value || null;
+            try {
+                await handleLogin(email, password, tenantId);
+            } catch (err) {
+                showNotification(err.message || "Error al iniciar sesiÃƒÆ’³n", "error");
+            }
+        });
+    }
+
+    if (registerForm) {
+        registerForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const data = {
+                email: document.getElementById("regEmail").value,
+                password: document.getElementById("regPassword").value,
+                firstName: document.getElementById("regFirstName").value,
+                lastName: document.getElementById("regLastName").value,
+                role: document.getElementById("regRole").value
+            };
+            try {
+                await handleRegister(data);
+            } catch (err) {
+                showNotification(err.message || "Error al registrar", "error");
+            }
+        });
+    }
+
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", logout);
+    }
+
+    if (showRegisterBtn) {
+        showRegisterBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            showRegisterOverlay();
+        });
+    }
+
+    if (showLoginBtn) {
+        showLoginBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            showLoginOverlay();
+        });
+    }
+
+    if (btnDemoLogin) {
+        btnDemoLogin.addEventListener("click", () => {
+            const emailInput = document.getElementById('loginEmail');
+            const passwordInput = document.getElementById('loginPassword');
+            if (emailInput) emailInput.value = 'admin@gproa.com';
+            if (passwordInput) passwordInput.value = 'admin123';
+            showNotification('Credenciales de demo cargadas', 'info');
+        });
+    }
+
+    [loginOverlay, registerOverlay].forEach(overlay => {
+        if (overlay) {
+            overlay.addEventListener("click", (e) => {
+                if (e.target === overlay) {
+                    overlay.classList.add("hidden");
+                }
+            });
+        }
+    });
+}
+// ============ INICIALIZACIÃƒÆ’ââ‚¬Å“N ============
+document.addEventListener('DOMContentLoaded', async function() {
+    if (!isAuthenticated()) {
+        showLoginOverlay();
+        initializeAuthListeners();
+        return;
+    }
+
     initializeNavigation();
     initializeEventListeners();
     initializeAnimations();
-    initializeAPIData(); // Cargar datos reales
-    simulateLiveData();
+
+    try {
+        await initializeAPIData();
+        simulateLiveData();
+        updateUIAfterLogin(getUser());
+    } catch (error) {
+        // initializeAPIData ya maneja 401 internamente (limpia token, muestra login)
+        // Pero por si acaso, aseguramos el estado correcto
+        if (error && /401|403|expirada|no autorizada/i.test(error.message)) {
+            showLoginOverlay();
+        }
+        console.error('Error inicializando app:', error);
+    }
 });
 
-// ============ NAVEGACIÓN ============
+// ============ NAVEGACIÃƒÆ’ââ‚¬Å“N ============
 function initializeNavigation() {
     navItems.forEach(item => {
-        item.addEventListener('click', function() {
-            const sectionId = this.getAttribute('data-section');
+        item.addEventListener("click", function() {
+            if (!requireAuth()) return;
+            const sectionId = this.getAttribute("data-section");
             navigateToSection(sectionId);
         });
     });
 
-    // Establecer dashboard como activo por defecto
-    navigateToSection('dashboard');
+    if (isAuthenticated()) {
+        navigateToSection("dashboard");
+    }
 }
 
 function navigateToSection(sectionId) {
-    // Remover clase active de todos los items
-    navItems.forEach(item => item.classList.remove('active'));
-    sections.forEach(section => section.classList.remove('active'));
+    if (!requireAuth() && sectionId !== "login") return;
 
-    // Agregar clase active al item seleccionado
+    navItems.forEach(item => item.classList.remove("active"));
+    sections.forEach(section => section.classList.remove("active"));
+
     const selectedItem = document.querySelector(`[data-section="${sectionId}"]`);
     if (selectedItem) {
-        selectedItem.classList.add('active');
+        selectedItem.classList.add("active");
     }
 
-    // Mostrar la sección correspondiente
     const sectionElement = document.getElementById(`${sectionId}-section`);
     if (sectionElement) {
-        sectionElement.classList.add('active');
-        
-        // Actualizar título
+        sectionElement.classList.add("active");
+
         if (sectionTitles[sectionId]) {
             sectionTitle.textContent = sectionTitles[sectionId].title;
             sectionSubtitle.textContent = sectionTitles[sectionId].subtitle;
         }
 
-        // Scroll hacia arriba
         window.scrollTo(0, 0);
     }
 }
@@ -110,10 +329,10 @@ function initializeEventListeners() {
         });
     });
 
-    // Botones de acción
+    // Botones de acciÃƒÆ’³n
     addActionButtonListeners();
 
-    // Búsqueda en tiempo real
+    // BÃƒÆ’ºsqueda en tiempo real
     initializeSearch();
 }
 
@@ -138,8 +357,8 @@ function switchTab(tabName) {
     
     document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
     
-    // Aquí puedes agregar lógica para cambiar contenido
-    console.log(`Cambió a tab: ${tabName}`);
+    // AquÃƒÆ’­ puedes agregar lÃƒÆ’³gica para cambiar contenido
+    console.log(`CambiÃƒÆ’³ a tab: ${tabName}`);
 }
 
 function addActionButtonListeners() {
@@ -147,7 +366,7 @@ function addActionButtonListeners() {
     actionBtns.forEach(btn => {
         btn.addEventListener('click', function(e) {
             e.preventDefault();
-            showNotification('Acción ejecutada correctamente', 'success');
+            showNotification('AcciÃƒÆ’³n ejecutada correctamente', 'success');
         });
     });
 }
@@ -166,7 +385,7 @@ function initializeSearch() {
 
 // ============ ANIMACIONES ============
 function initializeAnimations() {
-    // Observador de intersección para animaciones al scroll
+    // Observador de intersecciÃƒÆ’³n para animaciones al scroll
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
@@ -179,7 +398,7 @@ function initializeAnimations() {
         observer.observe(el);
     });
 
-    // Animación de contadores
+    // AnimaciÃƒÆ’³n de contadores
     animateCounters();
 }
 
@@ -190,7 +409,7 @@ function animateCounters() {
         const isPrice = text.includes('$');
         const isBigNumber = text.includes(',');
         
-        // Animar números
+        // Animar nÃƒÆ’ºmeros
         if (isPrice || isBigNumber) {
             el.addEventListener('mouseenter', function() {
                 this.style.transform = 'scale(1.05)';
@@ -217,7 +436,7 @@ function updateSalesMetrics() {
     const salesElement = document.querySelector('.kpi-card.sales .kpi-value');
     if (salesElement) {
         const current = parseFloat(salesElement.textContent.replace('$', '').replace(',', ''));
-        const variation = (Math.random() - 0.4) * 500; // Variación aleatoria
+        const variation = (Math.random() - 0.4) * 500; // VariaciÃƒÆ’³n aleatoria
         const newValue = (current + variation).toFixed(2);
         
         // Efecto de cambio
@@ -231,7 +450,7 @@ function updateSalesMetrics() {
 function updateActivityFeed() {
     // Simular nuevas actividades
     const activities = [
-        { icon: 'fa-cash-register', title: 'Venta registrada', desc: 'Nueva transacción completada', type: 'sale' },
+        { icon: 'fa-cash-register', title: 'Venta registrada', desc: 'Nueva transacciÃƒÆ’³n completada', type: 'sale' },
         { icon: 'fa-cube', title: 'Entrada de inventario', desc: 'Nuevos productos recibidos', type: 'stock' },
         { icon: 'fa-user-plus', title: 'Nuevo movimiento', desc: 'Registro de actividad', type: 'user' },
         { icon: 'fa-exchange-alt', title: 'Transferencia registrada', desc: 'Movimiento entre bodegas', type: 'transfer' }
@@ -259,7 +478,7 @@ function updateStockAlerts() {
 
 // ============ NOTIFICACIONES ============
 function showNotification(message, type = 'info') {
-    // Crear elemento de notificación
+    // Crear elemento de notificaciÃƒÆ’³n
     const notification = document.createElement('div');
     notification.className = `notification notification-${type}`;
     notification.innerHTML = `
@@ -286,7 +505,7 @@ function showNotification(message, type = 'info') {
         box-shadow: var(--shadow);
     `;
     
-    // Agregar estilos de color según tipo
+    // Agregar estilos de color segÃƒÆ’ºn tipo
     if (type === 'success') {
         notification.style.borderLeftColor = 'var(--color-success)';
         notification.style.borderLeftWidth = '3px';
@@ -300,7 +519,7 @@ function showNotification(message, type = 'info') {
     
     document.body.appendChild(notification);
     
-    // Remover después de 3 segundos
+    // Remover despuÃƒÆ’©s de 3 segundos
     setTimeout(() => {
         notification.style.animation = 'slideOut 0.3s ease forwards';
         setTimeout(() => notification.remove(), 300);
@@ -339,7 +558,7 @@ function formatDate(date) {
     }).format(new Date(date));
 }
 
-// ============ ESTADÍSTICAS DINÁMICAS ============
+// ============ ESTADÃƒÆ’STICAS DINÃƒÆ’MICAS ============
 function generateRandomMetrics() {
     return {
         sales: Math.floor(Math.random() * 100000),
@@ -352,7 +571,7 @@ function generateRandomMetrics() {
 // ============ EXPORTAR DATOS ============
 function exportToCSV() {
     showNotification('Exportando datos a CSV...', 'info');
-    // Aquí iría la lógica real de exportación
+    // AquÃƒÆ’­ irÃƒÆ’­a la lÃƒÆ’³gica real de exportaciÃƒÆ’³n
     setTimeout(() => {
         showNotification('Archivo descargado correctamente', 'success');
     }, 2000);
@@ -360,13 +579,13 @@ function exportToCSV() {
 
 function exportToPDF() {
     showNotification('Generando PDF...', 'info');
-    // Aquí iría la lógica real de exportación
+    // AquÃƒÆ’­ irÃƒÆ’­a la lÃƒÆ’³gica real de exportaciÃƒÆ’³n
     setTimeout(() => {
         showNotification('PDF generado correctamente', 'success');
     }, 2000);
 }
 
-// ============ FILTROS Y BÚSQUEDA ============
+// ============ FILTROS Y BÃƒÆ’Ã…¡SQUEDA ============
 function filterTable(table, query) {
     const rows = table.querySelectorAll('tbody tr');
     rows.forEach(row => {
@@ -386,7 +605,7 @@ function validatePhone(phone) {
     return regex.test(phone);
 }
 
-// ============ TEMAS Y PERSONALIZACIÓN ============
+// ============ TEMAS Y PERSONALIZACIÃƒÆ’ââ‚¬Å“N ============
 function toggleDarkMode() {
     document.body.classList.toggle('dark-mode');
     localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
@@ -401,7 +620,7 @@ function loadThemePreference() {
 
 // ============ KEYBOARD SHORTCUTS ============
 document.addEventListener('keydown', function(e) {
-    // Ctrl/Cmd + K para búsqueda
+    // Ctrl/Cmd + K para bÃƒÆ’ºsqueda
     if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
         document.querySelector('.search-box input').focus();
@@ -419,19 +638,19 @@ document.addEventListener('keydown', function(e) {
     }
 });
 
-// ============ CÁLCULOS Y MÉTRICAS ============
+// ============ CÃƒÆ’LCULOS Y MÃƒÆ’ââ‚¬°TRICAS ============
 function calculateTotalSales() {
-    // Función para calcular total de ventas
+    // FunciÃƒÆ’³n para calcular total de ventas
     return 45230.50;
 }
 
 function calculateAverageSalesPerTransaction() {
-    // Función para calcular promedio por transacción
+    // FunciÃƒÆ’³n para calcular promedio por transacciÃƒÆ’³n
     return 1616.09;
 }
 
 function getTopSellingProducts() {
-    // Función para obtener productos más vendidos
+    // FunciÃƒÆ’³n para obtener productos mÃƒÆ’¡s vendidos
     return [
         { name: 'Leche Integral 1L', units: 500 },
         { name: 'Pan Integral 600g', units: 450 },
@@ -448,9 +667,11 @@ class APIClient {
 
     async request(endpoint, options = {}) {
         const url = `${this.baseURL}${endpoint}`;
+        const token = getToken();
         const config = {
             headers: {
                 'Content-Type': 'application/json',
+                ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
                 ...options.headers
             },
             ...options
@@ -458,12 +679,19 @@ class APIClient {
 
         try {
             const response = await fetch(url, config);
+
+            if (response.status === 401 || response.status === 403) {
+                removeToken();
+                showLoginOverlay();
+                throw new Error('SesiÃƒÆ’³n expirada o no autorizada');
+            }
+
             const data = await response.json();
-            
+
             if (!response.ok) {
                 throw new Error(data.message || 'Error en la solicitud');
             }
-            
+
             return data;
         } catch (error) {
             console.error(`Error en ${endpoint}:`, error);
@@ -471,7 +699,26 @@ class APIClient {
         }
     }
 
-    // Dashboard
+    async login(email, password, tenantId = null) {
+        const body = { email, password };
+        if (tenantId) body.tenantId = tenantId;
+        return this.request('/auth/login', {
+            method: 'POST',
+            body: JSON.stringify(body)
+        });
+    }
+
+    async register(data) {
+        return this.request('/auth/register', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    async getProfile() {
+        return this.request('/auth/me');
+    }
+
     async getDashboardMetrics() {
         return this.request('/dashboard/metrics');
     }
@@ -480,7 +727,6 @@ class APIClient {
         return this.request('/status');
     }
 
-    // Inventory
     async getProducts(params = {}) {
         const query = new URLSearchParams(params).toString();
         return this.request(`/inventory/products${query ? '?' + query : ''}`);
@@ -506,7 +752,6 @@ class APIClient {
         });
     }
 
-    // Sales
     async getSales(params = {}) {
         const query = new URLSearchParams(params).toString();
         return this.request(`/sales${query ? '?' + query : ''}`);
@@ -519,7 +764,6 @@ class APIClient {
         });
     }
 
-    // Warehouse
     async getMovements(params = {}) {
         const query = new URLSearchParams(params).toString();
         return this.request(`/warehouse/movements/list${query ? '?' + query : ''}`);
@@ -532,7 +776,6 @@ class APIClient {
         });
     }
 
-    // Reports
     async getReports(type) {
         return this.request(`/reports/${type}`);
     }
@@ -541,16 +784,13 @@ class APIClient {
         return this.request(`/reports/export?type=${type}&format=${format}`);
     }
 
-    // Health
     async getHealth() {
         return this.request('/health');
     }
-}
-
-// Instancia del cliente API
+}// Instancia del cliente API
 const apiClient = new APIClient();
 
-// ============ INICIALIZACIÓN DE API ============
+// ============ INICIALIZACIÃƒÆ’ââ‚¬Å“N DE API ============
 async function initializeAPIData() {
     try {
         // Cargar datos reales del dashboard
@@ -564,6 +804,14 @@ async function initializeAPIData() {
         // Actualizar UI con datos reales
         updateDashboardWithRealData(metrics);
     } catch (error) {
+        const message = (error && error.message) || '';
+        const isAuthError = /401|403|expirada|no autorizada|unauthorized|forbidden/i.test(message);
+        if (isAuthError) {
+            removeToken();
+            showLoginOverlay();
+            showNotification('Sesión expirada o no autorizada', 'error');
+            return;
+        }
         console.error('Error al cargar datos:', error);
         showNotification('Error al cargar datos - usando datos offline', 'warning');
     }
@@ -592,15 +840,15 @@ function updateDashboardWithRealData(metrics) {
     }
 }
 
-// ============ GRÁFICOS (PLACEHOLDER PARA FUTURAS LIBRERÍAS) ============
+// ============ GRÃƒÆ’FICOS (PLACEHOLDER PARA FUTURAS LIBRERÃƒÆ’AS) ============
 function initializeCharts() {
     // Este es un placeholder para futuras integraciones con Chart.js o similar
-    console.log('Gráficos inicializados');
+    console.log('GrÃƒÆ’¡ficos inicializados');
     
-    // Aquí se pueden integrar librerías como:
-    // - Chart.js para gráficos
+    // AquÃƒÆ’­ se pueden integrar librerÃƒÆ’­as como:
+    // - Chart.js para grÃƒÆ’¡ficos
     // - D3.js para visualizaciones avanzadas
-    // - ApexCharts para gráficos interactivos
+    // - ApexCharts para grÃƒÆ’¡ficos interactivos
 }
 
 // ============ SOPORTE OFFLINE ============
@@ -614,15 +862,19 @@ if ('serviceWorker' in navigator) {
 function logPerformanceMetrics() {
     if (window.performance) {
         const perfData = window.performance.timing;
-        const pageLoadTime = perfData.loadEventEnd - perfData.navigationStart;
+        const navigationStart = perfData.navigationStart || 0;
+        const loadEventEnd = perfData.loadEventEnd || 0;
+        const pageLoadTime = loadEventEnd > navigationStart 
+            ? loadEventEnd - navigationStart 
+            : 0;
         console.log(`Tiempo de carga: ${pageLoadTime}ms`);
     }
 }
 
-// Ejecutar al cargar la página
+// Ejecutar al cargar la pÃƒÆ’¡gina
 window.addEventListener('load', logPerformanceMetrics);
 
-// ============ ATAJOS DE NAVEGACIÓN ============
+// ============ ATAJOS DE NAVEGACIÃƒÆ’ââ‚¬Å“N ============
 window.gproaApp = {
     navigate: navigateToSection,
     openModal: openModal,
@@ -634,5 +886,12 @@ window.gproaApp = {
 };
 
 console.log('%c GProA Sistema de Punto de Venta', 'color: #3b82f6; font-size: 16px; font-weight: bold;');
-console.log('%c Versión 1.0.0 - Modo Demo', 'color: #8b5cf6; font-size: 12px;');
+console.log('%c VersiÃƒÆ’³n 1.0.0 - Modo Demo', 'color: #8b5cf6; font-size: 12px;');
 console.log('Disponible: window.gproaApp');
+
+
+
+
+
+
+

@@ -22,7 +22,6 @@ const userSchema = new Schema({
     email: {
         type: String,
         required: [true, 'Email es requerido'],
-        unique: true,
         lowercase: true,
         trim: true
     },

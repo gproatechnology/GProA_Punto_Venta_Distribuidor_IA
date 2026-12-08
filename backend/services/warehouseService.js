@@ -9,8 +9,8 @@ const Product = require('../models/Product');
 const Warehouse = require('../models/Warehouse');
 const Event = require('../models/Event');
 const logger = require('../utils/logger');
-const { NotFoundError, TransactionError, InsufficientStockError } = require('../utils/errors');
-const { STATUS, MOVEMENT_TYPES } = require('../utils/validator');
+const { NotFoundError, TransactionError, InsufficientStockError, ConflictError, ValidationError } = require('../utils/errors');
+const { STATUS, MOVEMENT_TYPES, toObjectId } = require('../utils/validator');
 
 class WarehouseService {
     // Obtener movimientos
@@ -36,8 +36,12 @@ class WarehouseService {
             fromWarehouse, toWarehouse, supplier, unitCost, batchNumber
         } = data;
 
+        if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0) {
+            throw new ValidationError('Cantidad debe ser un número mayor a 0');
+        }
+
         // Validar producto
-        const product = await Product.findOne({ _id: productId, tenantId, isDeleted: false });
+        const product = await Product.findOne({ _id: productId, tenantId, isDeleted: false }).session(session);
         if (!product) throw new NotFoundError('Producto', productId);
 
         // Validar stock para salidas
@@ -46,7 +50,7 @@ class WarehouseService {
         }
 
         // Generar referencia
-        const reference = await InventoryMovement.generateReference(type, tenantId);
+        const reference = await InventoryMovement.generateReference(type, tenantId, session);
 
         // Crear movimiento
         const movement = new InventoryMovement({
@@ -81,8 +85,8 @@ class WarehouseService {
         }
         // Transferencias no modifican stock global (simplificado)
 
-        await product.save();
-        await movement.save();
+        await product.save({ session });
+        await movement.save({ session });
 
         // Registrar evento
         await Event.log({
@@ -93,7 +97,7 @@ class WarehouseService {
             user: userId,
             newState: movement.toObject(),
             description: `${type} de ${quantity} unidades de ${product.sku}`
-        });
+        }, { session });
 
         logger.inventory(type.toUpperCase(), productId, quantity, { reference });
 
@@ -113,8 +117,8 @@ class WarehouseService {
             return movement;
             
         } catch (error) {
-            await session.abortTransaction();
-            logger.error('Transacción fallida', { error: error.message });
+            if (session.inTransaction()) await session.abortTransaction();
+            if (error.isOperational) throw error;
             throw new TransactionError(error.message);
         } finally {
             session.endSession();
@@ -150,40 +154,54 @@ class WarehouseService {
 
     // Cancelar movimiento
     async cancelMovement(tenantId, movementId, userId) {
-        const movement = await this.getMovementById(tenantId, movementId);
+        const session = await mongoose.startSession();
         
-        if (movement.status === STATUS.CANCELLED) {
-            throw new TransactionError('Movimiento ya cancelado');
+        try {
+            session.startTransaction();
+            
+            const movement = await InventoryMovement.findOne({ _id: movementId, tenantId }).session(session);
+            if (!movement) throw new NotFoundError('Movimiento', movementId);
+            
+            if (movement.status === STATUS.CANCELLED) {
+                throw new ConflictError('Movimiento ya cancelado');
+            }
+            
+            const product = await Product.findOne({ _id: movement.product, tenantId }).session(session);
+            if (!product) throw new NotFoundError('Producto', movement.product);
+            
+            if (movement.type === MOVEMENT_TYPES.ENTRADA) {
+                if (product.stock < movement.quantity) {
+                    throw new InsufficientStockError(product.name, product.stock, movement.quantity);
+                }
+                product.stock -= movement.quantity;
+            } else if (movement.type === MOVEMENT_TYPES.SALIDA) {
+                product.stock += movement.quantity;
+            }
+            
+            await product.save({ session });
+            
+            movement.status = STATUS.CANCELLED;
+            await movement.save({ session });
+            
+            await Event.log({
+                tenantId,
+                entity: 'movement',
+                entityId: movement._id,
+                action: 'update',
+                user: userId,
+                description: `Movimiento ${movement.reference} cancelado`
+            }, { session });
+            
+            await session.commitTransaction();
+            return movement;
+            
+        } catch (error) {
+            if (session.inTransaction()) await session.abortTransaction();
+            if (error.isOperational) throw error;
+            throw new TransactionError(error.message);
+        } finally {
+            session.endSession();
         }
-
-        // Revertir stock
-        const product = await Product.findOne({ 
-            _id: movement.product, 
-            tenantId 
-        });
-        
-        if (product && movement.type === MOVEMENT_TYPES.ENTRADA) {
-            product.stock -= movement.quantity;
-        } else if (product && movement.type === MOVEMENT_TYPES.SALIDA) {
-            product.stock += movement.quantity;
-        }
-        
-        await product.save();
-        
-        // Cancelar movimiento
-        movement.status = STATUS.CANCELLED;
-        await movement.save();
-
-        await Event.log({
-            tenantId,
-            entity: 'movement',
-            entityId: movement._id,
-            action: 'update',
-            user: userId,
-            description: `Movimiento ${movement.reference} cancelado`
-        });
-
-        return movement;
     }
 
     // Obtener movimientos recientes
@@ -194,7 +212,7 @@ class WarehouseService {
     // Resumen de movimientos
     async getSummary(tenantId) {
         const movementStats = await InventoryMovement.aggregate([
-            { $match: { tenantId } },
+            { $match: { tenantId: toObjectId(tenantId, 'tenantId') } },
             {
                 $group: {
                     _id: '$type',

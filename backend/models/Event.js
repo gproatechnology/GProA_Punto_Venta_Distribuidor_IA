@@ -5,6 +5,8 @@
 
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
+const { toObjectId } = require('../utils/validator');
+const { ValidationError } = require('../utils/errors');
 
 // Schema del evento
 const eventSchema = new Schema({
@@ -72,9 +74,9 @@ const eventSchema = new Schema({
 });
 
 // Static para registrar evento
-eventSchema.statics.log = async function(data) {
+eventSchema.statics.log = async function(data, options = {}) {
     const event = new this(data);
-    return event.save();
+    return event.save(options);
 };
 
 // Static para eventos por entidad
@@ -90,6 +92,33 @@ eventSchema.statics.findRecent = function(tenantId, limit = 50) {
         .populate('user', 'firstName lastName')
         .sort({ timestamp: -1 })
         .limit(limit);
+};
+
+// Actividad por día
+eventSchema.statics.getActivityByDay = async function(tenantId, date) {
+    const safeTenantId = toObjectId(tenantId, 'tenantId');
+
+    let targetDate;
+    if (date) {
+        targetDate = new Date(date);
+        if (isNaN(targetDate.getTime())) {
+            throw new ValidationError('Fecha inválida');
+        }
+    } else {
+        targetDate = new Date();
+    }
+
+    const startOfDay = new Date(targetDate);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(targetDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    return this.find({
+        tenantId: safeTenantId,
+        timestamp: { $gte: startOfDay, $lte: endOfDay }
+    })
+        .populate('user', 'firstName lastName')
+        .sort({ timestamp: -1 });
 };
 
 // Índices

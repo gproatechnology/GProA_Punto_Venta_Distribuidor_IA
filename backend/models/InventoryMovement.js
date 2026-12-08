@@ -6,6 +6,7 @@
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
 const { STATUS, MOVEMENT_TYPES } = require('../utils/validator');
+const Counter = require('./Counter');
 
 // Schema del movimiento de inventario
 const inventoryMovementSchema = new Schema({
@@ -21,7 +22,6 @@ const inventoryMovementSchema = new Schema({
     reference: {
         type: String,
         required: [true, 'Referencia es requerida'],
-        unique: true,
         uppercase: true,
         trim: true
     },
@@ -169,24 +169,18 @@ inventoryMovementSchema.virtual('isCompleted').get(function() {
 });
 
 // Generar número de referencia automático
-inventoryMovementSchema.statics.generateReference = async function(type, tenantId) {
+inventoryMovementSchema.statics.generateReference = async function(type, tenantId, session = null) {
     const date = new Date();
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
-    
-    const startOfDay = new Date(year, month - 1, day);
-    const endOfDay = new Date(year, month - 1, day, 23, 59, 59);
-    
-    const count = await this.countDocuments({
-        tenantId,
-        createdAt: { $gte: startOfDay, $lte: endOfDay }
-    });
-    
-    const sequence = String(count + 1).padStart(4, '0');
+
     const typeCode = type.charAt(0).toUpperCase();
-    
+    const key = `${tenantId}:movement:${typeCode}:${year}${month}${day}`;
+    const sequence = String(await Counter.getNextSequence(key, session)).padStart(4, '0');
+
     return `REF-${year}${month}${day}-${typeCode}${sequence}`;
+    
 };
 
 // Static para movimientos por producto
@@ -228,7 +222,11 @@ inventoryMovementSchema.methods.reverse = async function() {
 inventoryMovementSchema.index({ tenantId: 1, createdAt: -1 });
 inventoryMovementSchema.index({ tenantId: 1, type: 1, status: 1 });
 inventoryMovementSchema.index({ tenantId: 1, product: 1, createdAt: -1 });
+inventoryMovementSchema.index({ tenantId: 1, reference: 1 }, { unique: true });
 
 const InventoryMovement = mongoose.model('InventoryMovement', inventoryMovementSchema);
 
 module.exports = InventoryMovement;
+
+
+
